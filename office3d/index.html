@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Văn Phòng Kỹ Thuật &amp; Điều Phối — Đại Dũng Corporation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #111b2e 0%, #070d1a 70%, #040811 100%);
+      font-family: "Be Vietnam Pro", "Segoe UI", sans-serif;
+      color: #e2e8f0;
+      user-select: none;
+    }
+
+    #canvas-host {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    #canvas-host::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 12;
+      background: radial-gradient(ellipse at 50% 48%, rgba(0, 0, 0, 0) 56%, rgba(4, 8, 18, 0.42) 100%);
+    }
+
+    /* Top Control Bar */
+    .top-hud {
+      position: fixed;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+      background: rgba(10, 18, 34, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 14px;
+      padding: 6px 10px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .title-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 8px;
+    }
+
+    .title-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #38bdf8;
+      box-shadow: 0 0 10px #38bdf8;
+    }
+
+    .title-main {
+      font-size: 13px;
+      font-weight: 800;
+      color: #f8fafc;
+      letter-spacing: 0.2px;
+    }
+
+    .title-sub {
+      font-size: 10.5px;
+      color: #94a3b8;
+    }
+
+    .hud-btn {
+      background: rgba(30, 41, 59, 0.72);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .hud-btn:hover {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #ffffff;
+    }
+
+    .hud-btn.active {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      border-color: rgba(125, 211, 252, 0.6);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);
+    }
+
+    .btn-back {
+      background: linear-gradient(135deg, #c84b31, #a5382c);
+      border-color: rgba(255, 255, 255, 0.2);
+      color: #fff;
+    }
+
+    .btn-back:hover {
+      background: linear-gradient(135deg, #dc593f, #b84235);
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+
+    /* CSS2D 3D-Anchored Glassmorphic Labels */
+    .zone-pill {
+      padding: 6px 14px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, rgba(16, 30, 56, 0.84) 0%, rgba(10, 20, 38, 0.90) 100%);
+      border: 1px solid var(--zone-border, rgba(96, 165, 250, 0.65));
+      box-shadow: 0 0 18px var(--zone-glow, rgba(56, 189, 248, 0.32)), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      text-align: center;
+      white-space: nowrap;
+      pointer-events: auto;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .zone-pill:hover {
+      transform: scale(1.06);
+      box-shadow: 0 0 26px var(--zone-glow, rgba(56, 189, 248, 0.55));
+    }
+
+    .zone-pill.circle-hr {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.88), rgba(14, 165, 233, 0.82));
+      border-color: rgba(186, 230, 253, 0.85);
+    }
+
+    .zone-pill.btn-assign {
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.88), rgba(59, 130, 246, 0.82));
+      border-color: rgba(191, 219, 254, 0.78);
+      font-size: 11px;
+      padding: 5px 13px;
+    }
+
+    .staff-tag {
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(12, 20, 36, 0.86);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: #e2e8f0;
+      font-size: 10px;
+      font-weight: 600;
+      white-space: nowrap;
+      pointer-events: auto;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+
+    .staff-tag:hover {
+      transform: scale(1.08);
+      border-color: #38bdf8;
+      color: #ffffff;
+    }
+
+    .staff-tag.has-task {
+      background: linear-gradient(135deg, rgba(217, 119, 6, 0.94), rgba(180, 83, 9, 0.94));
+      border-color: rgba(253, 224, 71, 0.65);
+      color: #fffbeb;
+      font-weight: 700;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.45);
+    }
+
+    .staff-tag.is-chief {
+      background: linear-gradient(135deg, rgba(29, 78, 216, 0.94), rgba(37, 99, 235, 0.92));
+      border-color: rgba(147, 197, 253, 0.75);
+      color: #eff6ff;
+      font-weight: 700;
+      box-shadow: 0 0 14px rgba(59, 130, 246, 0.48);
+    }
+
+    /* Right Inspector Drawer */
+    .inspector {
+      position: fixed;
+      top: 72px;
+      right: 16px;
+      width: 310px;
+      z-index: 35;
+      background: rgba(10, 18, 34, 0.88);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(96, 165, 250, 0.32);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.58);
+      transform: translateX(350px);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    }
+
+    .inspector.open {
+      transform: translateX(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .ins-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      padding-bottom: 12px;
+    }
+
+    .ins-zone {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      color: #38bdf8;
+      text-transform: uppercase;
+    }
+
+    .ins-name {
+      font-size: 16px;
+      font-weight: 800;
+      color: #ffffff;
+      margin-top: 3px;
+    }
+
+    .ins-role {
+      font-size: 11.5px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    .ins-close {
+      background: rgba(148, 163, 184, 0.14);
+      border: none;
+      color: #cbd5e1;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .ins-close:hover { background: rgba(239, 68, 68, 0.28); color: #fff; }
+
+    .ins-body {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ins-stat-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .ins-stat {
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 12px;
+      padding: 10px;
+    }
+
+    .ins-stat-lbl { font-size: 10px; color: #94a3b8; font-weight: 700; }
+    .ins-stat-val { font-size: 15px; color: #f8fafc; font-weight: 800; margin-top: 3px; }
+
+    .ins-task-box {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .ins-task-title {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #fbbf24;
+      letter-spacing: 0.4px;
+    }
+
+    .ins-task-desc {
+      font-size: 12px;
+      color: #e2e8f0;
+      margin-top: 4px;
+      line-height: 1.45;
+    }
+
+    .bottom-hint {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      background: rgba(10, 18, 34, 0.72);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 999px;
+      padding: 6px 16px;
+      font-size: 11px;
+      color: #94a3b8;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .bottom-hint b { color: #e2e8f0; }
+
+    .labels-hidden .zone-pill,
+    .labels-hidden .staff-tag {
+      display: none !important;
+    }
+
+    /* In Edit Mode, let mouse clicks pass through floating tags straight to 3D drag hitboxes! */
+    body.edit-mode .zone-pill,
+    body.edit-mode .staff-tag {
+      pointer-events: none !important;
+      opacity: 0.78;
+    }
+
+    body.edit-mode #canvas-host {
+      cursor: grab;
+    }
+
+    body.edit-mode.is-dragging #canvas-host {
+      cursor: grabbing;
+    }
+
+    .hud-btn.btn-edit {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(251, 191, 36, 0.45);
+      color: #fde68a;
+    }
+
+    .hud-btn.btn-edit.active {
+      background: linear-gradient(135deg, #d97706, #b45309);
+      border-color: rgba(253, 224, 71, 0.75);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(245, 158, 11, 0.42);
+    }
+
+    /* Floating Layout Editor Toolbar */
+    .edit-bar {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%) translateY(90px);
+      z-index: 40;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      max-width: calc(100vw - 24px);
+      background: rgba(10, 18, 34, 0.92);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(251, 191, 36, 0.48);
+      border-radius: 16px;
+      padding: 7px 10px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+
+    body.edit-mode .edit-bar {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    body.edit-mode .bottom-hint {
+      display: none;
+    }
+
+    .edit-selected {
+      font-size: 11px;
+      font-weight: 700;
+      color: #fde68a;
+      padding: 0 8px;
+      border-right: 1px solid rgba(148, 163, 184, 0.22);
+      white-space: nowrap;
+      max-width: 240px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .edit-scale-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 10px;
+      padding: 3px 6px;
+    }
+
+    .edit-scale-group .hud-btn {
+      padding: 4px 9px;
+      font-size: 13px;
+      line-height: 1;
+      border-radius: 7px;
+    }
+
+    .edit-scale-val {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #7dd3fc;
+      min-width: 42px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-btn.btn-del {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: rgba(248, 113, 113, 0.45);
+      color: #fca5a5;
+    }
+
+    .hud-btn.btn-del:hover {
+      background: rgba(220, 38, 38, 0.82);
+      border-color: rgba(254, 202, 202, 0.7);
+      color: #fff;
+    }
+
+    .edit-toast {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 50;
+      background: rgba(16, 185, 129, 0.94);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 16px;
+      border-radius: 999px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+    }
+
+    .edit-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Sleek Glass Rename Modal */
+    .rename-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(2, 6, 23, 0.58);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .rename-backdrop.open { display: flex; }
+
+    .rename-modal {
+      width: 340px;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .rename-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+
+    .rename-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .rename-field label {
+      font-size: 11px;
+      font-weight: 700;
+      color: #94a3b8;
+    }
+
+    .rename-field input {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.32);
+      border-radius: 10px;
+      padding: 9px 11px;
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .rename-field input:focus {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+    }
+
+    .rename-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-host"></div>
+
+  <!-- Top Controls -->
+  <div class="top-hud">
+    <div class="hud-group">
+      <button id="btn-back-global" class="hud-btn btn-back" style="display:none;">← Quay lại 3D Toàn Cục</button>
+      <div class="title-pill">
+        <span class="title-dot"></span>
+        <div>
+          <div class="title-main">3D Văn Phòng Bộ Phận Kho — Đại Dũng</div>
+          <div class="title-sub">Digital Twin 360° • 11 Nhân sự Kho • Trưởng Phòng Văn Hưng</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-group">
+      <button class="hud-btn active" data-cam="iso">Isometric Chuẩn</button>
+      <button class="hud-btn" data-cam="meeting">Khu Kệ &amp; Photo</button>
+      <button class="hud-btn" data-cam="chief">Trưởng Phòng</button>
+      <button class="hud-btn" data-cam="top">Nhìn Từ Trên</button>
+      <button class="hud-btn active" id="btn-toggle-labels">Nhãn Tên</button>
+      <button class="hud-btn" id="btn-toggle-bloom">LED Bloom</button>
+    </div>
+  </div>
+
+  <!-- Interactive Staff / Zone Inspector -->
+  <aside class="inspector" id="inspector">
+    <div class="ins-head">
+      <div>
+        <div class="ins-zone" id="ins-zone">PHÂN KHU</div>
+        <div class="ins-name" id="ins-name">—</div>
+        <div class="ins-role" id="ins-role">—</div>
+      </div>
+      <button class="ins-close" id="ins-close">✕</button>
+    </div>
+    <div class="ins-body">
+      <div class="ins-stat-row">
+        <div class="ins-stat">
+          <div class="ins-stat-lbl">TRẠNG THÁI</div>
+          <div class="ins-stat-val" id="ins-status">Đang làm việc</div>
+        </div>
+        <div class="ins-stat">
+          <div class="ins-stat-lbl">ĐẦU VIỆC GIAO</div>
+          <div class="ins-stat-val" id="ins-tasks-count">0 việc</div>
+        </div>
+      </div>
+      <div class="ins-task-box">
+        <div class="ins-task-title">NHIỆM VỤ TRỌNG TÂM</div>
+        <div class="ins-task-desc" id="ins-task-desc">—</div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="bottom-hint">
+    <b>Chuột trái</b> xoay 360° · <b>Cuộn</b> phóng to/nhỏ · <b>Chuột phải</b> dịch chuyển · <b>Bấm vào nhân sự / khu vực</b> để xem chi tiết
+  </div>
+
+  <script type="module" src="js/officeScene.js"></script>
+</body>
+</html>

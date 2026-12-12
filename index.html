@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bàn Điều Hành Tổng Hợp Kho — Đại Dũng Corporation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Executive Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <img class="brand-logo" src="assets/daidung-logo.png" alt="Logo Đại Dũng" />
+        <div class="brand-text">
+          <div class="brand-name">ĐẠI DŨNG CORP</div>
+          <div class="brand-sub">Executive Kho &amp; 3D</div>
+        </div>
+      </div>
+
+      <div class="nav-label">BÀN ĐIỀU HÀNH TỔNG</div>
+      <nav class="nav-list">
+        <button class="nav-btn active" data-tab="overview">
+          <span class="nav-badge">I</span>
+          <span class="nav-title">Tổng quan</span>
+        </button>
+        <button class="nav-btn" data-tab="steel">
+          <span class="nav-badge badge-steel">II</span>
+          <span class="nav-title">Kho Thép</span>
+        </button>
+        <button class="nav-btn" data-tab="paint">
+          <span class="nav-badge badge-paint">III</span>
+          <span class="nav-title">Kho Sơn – Khí – Dầu</span>
+        </button>
+        <button class="nav-btn" data-tab="vtp">
+          <span class="nav-badge badge-vtp">IV</span>
+          <span class="nav-title">Kho VTP</span>
+        </button>
+        <button class="nav-btn" data-tab="reports">
+          <span class="nav-badge badge-rep">V</span>
+          <span class="nav-title">Báo cáo Ngày &amp; So sánh</span>
+        </button>
+        <button class="nav-btn nav-btn-3d" data-tab="global3d">
+          <span class="nav-badge badge-3d">3D</span>
+          <span class="nav-title">3D Toàn Cục Nhà Máy</span>
+        </button>
+      </nav>
+
+      <!-- Live Data Source Health Box -->
+      <div class="sync-panel">
+        <div class="sync-title">NGUỒN GOOGLE SHEETS</div>
+        <div class="sync-item">
+          <span>Thép (Thép + zmm07)</span>
+          <span class="sync-dot" id="status-steel">Đang tải...</span>
+        </div>
+        <div class="sync-item">
+          <span>Sơn (giao dịch + zmm07)</span>
+          <span class="sync-dot" id="status-paint">Đang tải...</span>
+        </div>
+        <div class="sync-item">
+          <span>VTP (MB51 + zmm07)</span>
+          <span class="sync-dot" id="status-vtp">Đang tải...</span>
+        </div>
+        <div class="sync-time" id="last-sync-time">Chưa đồng bộ</div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-area">
+      <!-- Top Header -->
+      <header class="topbar" id="main-topbar">
+        <div class="topbar-left">
+          <div class="eyebrow" id="page-eyebrow">I / TỔNG QUAN ĐIỀU HÀNH</div>
+          <h1 id="page-title">Tổng Hợp 3 Kho &amp; Nhà Máy Đại Dũng</h1>
+        </div>
+        <div class="topbar-actions">
+          <span class="date-badge" id="latest-data-badge">Dữ liệu mới nhất: —</span>
+          <button id="btn-refresh-all" class="btn-primary">↻ Làm mới dữ liệu</button>
+        </div>
+      </header>
+
+      <!-- ===============================================================
+           TAB 1: CEO EXECUTIVE OVERVIEW
+           =============================================================== -->
+      <section class="tab-panel active" id="tab-overview">
+        <!-- Executive Spotlight Alerts -->
+        <div class="spotlight-bar" id="ov-spotlight">
+          <div class="spot-item"><span class="spot-dot red"></span><span id="spot-block">Đang phân tích tồn Block Thép...</span></div>
+          <div class="spot-item"><span class="spot-dot blue"></span><span id="spot-ratio">Đang tính tỷ lệ Xuất / Nhập...</span></div>
+          <div class="spot-item"><span class="spot-dot green"></span><span id="spot-top-proj">Đang xác định dự án trọng điểm...</span></div>
+        </div>
+
+        <div class="kpi-grid">
+          <article class="kpi-card" style="--accent:#c83721">
+            <div class="kpi-head"><span>Tồn Kho Thép (UU)</span><span class="kpi-tag">TẤN</span></div>
+            <div class="kpi-val" id="ov-steel-stock">—</div>
+            <div class="kpi-sub" id="ov-steel-stock-sub">Đang tải dữ liệu Thép...</div>
+          </article>
+          <article class="kpi-card" style="--accent:#2563eb">
+            <div class="kpi-head"><span>Nhập / Xuất Thép</span><span class="kpi-tag">TẤN</span></div>
+            <div class="kpi-val" id="ov-steel-io">—</div>
+            <div class="kpi-sub" id="ov-steel-io-sub">Phát sinh từ sheet Thép</div>
+          </article>
+          <article class="kpi-card" style="--accent:#0d9488">
+            <div class="kpi-head"><span>Tồn Kho Sơn – Khí – VLH</span><span class="kpi-tag">ZMM07</span></div>
+            <div class="kpi-val" id="ov-paint-stock">—</div>
+            <div class="kpi-sub" id="ov-paint-stock-sub">Đang tải dữ liệu Sơn...</div>
+          </article>
+          <article class="kpi-card" style="--accent:#d97706">
+            <div class="kpi-head"><span>Tồn Kho VTP (UU)</span><span class="kpi-tag">ZMM07</span></div>
+            <div class="kpi-val" id="ov-vtp-stock">—</div>
+            <div class="kpi-sub" id="ov-vtp-stock-sub">Đang tải dữ liệu VTP...</div>
+          </article>
+          <article class="kpi-card" style="--accent:#7c3aed">
+            <div class="kpi-head"><span>Tổng Giao Dịch 3 Kho</span><span class="kpi-tag">LƯỢT</span></div>
+            <div class="kpi-val" id="ov-total-tx">—</div>
+            <div class="kpi-sub" id="ov-total-tx-sub">Thép + Sơn + MB51 VTP</div>
+          </article>
+          <article class="kpi-card" style="--accent:#0f766e">
+            <div class="kpi-head"><span>Dự Án Đang Cấp Phát</span><span class="kpi-tag">DỰ ÁN</span></div>
+            <div class="kpi-val" id="ov-total-projects">—</div>
+            <div class="kpi-sub">Tổng hợp xuyên suốt 3 kho</div>
+          </article>
+        </div>
+
+        <!-- Quick Executive Banner to Launch Global 3D -->
+        <div class="hero-3d-banner">
+          <div>
+            <div class="banner-eyebrow">DIGITAL TWIN TOÀN NHÀ MÁY</div>
+            <h2>Khám phá mô hình 3D Toàn Cục Nhà Máy Đại Dũng</h2>
+            <p>Xưởng Chính, Xưởng Phụ, Bi Sơn, Khu Đóng Tàu, Bãi Thành Phẩm, Bãi Thép Tấm, 4 Cổng, Cầu Cảng &amp; Tàu DDC STAR trong không gian 3D 360°.</p>
+          </div>
+          <button class="btn-launch-3d" data-jump="global3d">Mở 3D Toàn Cục →</button>
+        </div>
+
+        <!-- 4 Executive Charts (2x2 Grid) -->
+        <div class="charts-grid">
+          <div class="card chart-card">
+            <div class="card-head">
+              <div>
+                <h3>Xu hướng Nhập – Xuất Kho Thép theo tháng (Tấn)</h3>
+                <p>Cột Nhập / Xuất và đường Chênh lệch ròng</p>
+              </div>
+            </div>
+            <div class="chart-wrap"><canvas id="chart-ov-steel-trend"></canvas></div>
+          </div>
+          <div class="card chart-card">
+            <div class="card-head">
+              <div>
+                <h3>Top 10 Dự Án Tồn Kho Thép Lớn Nhất (Tấn)</h3>
+                <p>Phân bổ tồn kho khả dụng ZMM07</p>
+              </div>
+            </div>
+            <div class="chart-wrap"><canvas id="chart-ov-projects"></canvas></div>
+          </div>
+          <div class="card chart-card">
+            <div class="card-head">
+              <div>
+                <h3>Nhịp vận hành 3 Kho theo tháng (Số lượt chứng từ)</h3>
+                <p>So sánh tần suất phát sinh: Thép • Sơn–Khí • VTP</p>
+              </div>
+            </div>
+            <div class="chart-wrap"><canvas id="chart-ov-3wh-pulse"></canvas></div>
+          </div>
+          <div class="card chart-card">
+            <div class="card-head">
+              <div>
+                <h3>Cơ cấu Tồn kho Thép theo Phân loại (Tấn)</h3>
+                <p>Tỷ trọng các chủng loại thép hiện hữu</p>
+              </div>
+            </div>
+            <div class="chart-wrap"><canvas id="chart-ov-steel-cat"></canvas></div>
+          </div>
+          <div class="card chart-card">
+            <div class="card-head">
+              <div>
+                <h3>Top 8 Dự Án: Tồn Khả Dụng (UU) vs Tồn Block (Tấn)</h3>
+                <p>Phát hiện nhanh dự án đang bị giữ hàng Block</p>
+              </div>
+            </div>
+            <div class="chart-wrap"><canvas id="chart-ov-uu-block"></canvas></div>
+          </div>
+          <div class="card chart-card">
+            <div class="card-head">
+              <div>
+                <h3>Tỷ trọng Khối lượng Giao dịch giữa 3 Kho</h3>
+                <p>Phân bổ tổng lượt chứng từ toàn nhà máy</p>
+              </div>
+            </div>
+            <div class="chart-wrap"><canvas id="chart-ov-share"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Cross-Warehouse Project Matrix -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>Ma Trận Dự Án Xuyên Suốt 3 Kho (Top 15 Dự Án)</h3>
+              <p>Gộp tồn kho &amp; cấp phát từ cả 3 hệ thống Thép + Sơn–Khí–VLH + VTP</p>
+            </div>
+            <input type="text" id="ov-proj-search" class="input compact-input" placeholder="Lọc tên dự án..." />
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Tên dự án</th>
+                  <th>Tồn Thép UU (Tấn)</th>
+                  <th>Tồn Block (Tấn)</th>
+                  <th>Đã Xuất Thép (Tấn)</th>
+                  <th>Mã tồn Sơn/VLH/Khí</th>
+                  <th>Tồn VTP (SL)</th>
+                  <th>Tổng lượt giao dịch</th>
+                </tr>
+              </thead>
+              <tbody id="ov-project-matrix-body">
+                <tr><td colspan="7" class="empty-cell">Đang tổng hợp ma trận dự án...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Executive 3-Warehouse Summary Table -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>Bảng Tổng Hợp Nhanh 3 Kho</h3>
+              <p>Bấm vào từng kho để mở báo cáo chi tiết</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Kho quản lý</th>
+                  <th>Sheet nguồn</th>
+                  <th>Số dòng tồn (zmm07)</th>
+                  <th>Tổng tồn chính</th>
+                  <th>Số lượt giao dịch</th>
+                  <th>Số dự án</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="ov-summary-body">
+                <tr><td colspan="7" class="empty-cell">Đang tổng hợp dữ liệu...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           TAB 2: KHO THÉP
+           =============================================================== -->
+      <section class="tab-panel" id="tab-steel">
+        <div class="kpi-grid kpi-4">
+          <article class="kpi-card" style="--accent:#c83721">
+            <div class="kpi-head"><span>Tồn Khả Dụng (UU)</span><span class="kpi-tag">TẤN</span></div>
+            <div class="kpi-val" id="st-kpi-uu">—</div>
+            <div class="kpi-sub" id="st-kpi-alt">—</div>
+          </article>
+          <article class="kpi-card" style="--accent:#d97706">
+            <div class="kpi-head"><span>Tồn Block / Chờ xử lý</span><span class="kpi-tag">TẤN</span></div>
+            <div class="kpi-val" id="st-kpi-block">—</div>
+            <div class="kpi-sub" id="st-kpi-block-pct">Tỷ lệ Block</div>
+          </article>
+          <article class="kpi-card" style="--accent:#16a34a">
+            <div class="kpi-head"><span>Tổng Nhập Thép</span><span class="kpi-tag">TẤN</span></div>
+            <div class="kpi-val" id="st-kpi-in">—</div>
+            <div class="kpi-sub" id="st-kpi-in-cnt">Lượt nhập</div>
+          </article>
+          <article class="kpi-card" style="--accent:#2563eb">
+            <div class="kpi-head"><span>Tổng Xuất Thép</span><span class="kpi-tag">TẤN</span></div>
+            <div class="kpi-val" id="st-kpi-out">—</div>
+            <div class="kpi-sub" id="st-kpi-out-cnt">Lượt xuất</div>
+          </article>
+        </div>
+
+        <div class="charts-grid">
+          <div class="card chart-card">
+            <div class="card-head"><h3>Tồn kho Thép UU vs Block theo Phân loại (Tấn)</h3></div>
+            <div class="chart-wrap"><canvas id="chart-st-cat"></canvas></div>
+          </div>
+          <div class="card chart-card">
+            <div class="card-head"><h3>Top 8 Dự án Xuất Thép nhiều nhất (Tấn)</h3></div>
+            <div class="chart-wrap"><canvas id="chart-st-out-proj"></canvas></div>
+          </div>
+          <div class="card chart-card">
+            <div class="card-head"><h3>Nhập – Xuất &amp; Chênh lệch ròng theo tháng (Tấn)</h3></div>
+            <div class="chart-wrap"><canvas id="chart-st-net"></canvas></div>
+          </div>
+          <div class="card chart-card">
+            <div class="card-head"><h3>Top 10 Quy cách / Vật tư Thép tồn lớn nhất (Tấn)</h3></div>
+            <div class="chart-wrap"><canvas id="chart-st-top-sku"></canvas></div>
+          </div>
+        </div>
+
+        <div class="card filter-bar">
+          <input type="text" id="st-search" class="input" placeholder="Tìm mã VT, tên thép, quy cách, dự án..." />
+          <select id="st-project" class="select"><option value="">Tất cả dự án</option></select>
+          <select id="st-category" class="select"><option value="">Tất cả phân loại</option></select>
+          <select id="st-type" class="select">
+            <option value="">Tất cả loại GD</option>
+            <option value="Nhập">Chỉ Nhập</option>
+            <option value="Xuất">Chỉ Xuất</option>
+            <option value="Điều chuyển">Điều chuyển</option>
+          </select>
+          <input type="date" id="st-from" class="date-input" title="Từ ngày (Nhật ký)" />
+          <input type="date" id="st-to" class="date-input" title="Đến ngày (Nhật ký)" />
+          <div class="subtab-group">
+            <button class="subtab-btn active" data-steel-sub="zmm07">Tồn kho (zmm07)</button>
+            <button class="subtab-btn" data-steel-sub="trans">Nhật ký (Thép)</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3 id="st-table-title">Danh sách Tồn kho Thép (zmm07)</h3>
+            <div class="head-right">
+              <span class="count-pill" id="st-table-count">0 dòng</span>
+              <button class="btn-export" id="btn-export-steel">⬇ Xuất Excel (CSV)</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead id="st-table-head"></thead>
+              <tbody id="st-table-body"></tbody>
+            </table>
+          </div>
+          <div class="pager" id="st-pager"></div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           TAB 3: KHO SƠN - KHÍ - DẦU
+           =============================================================== -->
+      <section class="tab-panel" id="tab-paint">
+        <div class="kpi-grid kpi-4">
+          <article class="kpi-card" style="--accent:#e11d48">
+            <div class="kpi-head"><span>Nhóm Sơn &amp; Dung môi</span><span class="kpi-tag">TỒN UU</span></div>
+            <div class="kpi-val" id="pt-kpi-son">—</div>
+            <div class="kpi-sub" id="pt-kpi-son-sub">Mã vật tư</div>
+          </article>
+          <article class="kpi-card" style="--accent:#0d9488">
+            <div class="kpi-head"><span>Vật Liệu Hàn (VLH)</span><span class="kpi-tag">TẤN</span></div>
+            <div class="kpi-val" id="pt-kpi-vlh">—</div>
+            <div class="kpi-sub">Quy đổi KG → Tấn</div>
+          </article>
+          <article class="kpi-card" style="--accent:#2563eb">
+            <div class="kpi-head"><span>Khí CN &amp; Nhiên liệu</span><span class="kpi-tag">TỒN UU</span></div>
+            <div class="kpi-val" id="pt-kpi-khi">—</div>
+            <div class="kpi-sub" id="pt-kpi-khi-sub">Mã vật tư</div>
+          </article>
+          <article class="kpi-card" style="--accent:#7c3aed">
+            <div class="kpi-head"><span>Tổng Giao Dịch</span><span class="kpi-tag">LƯỢT</span></div>
+            <div class="kpi-val" id="pt-kpi-tx">—</div>
+            <div class="kpi-sub">Từ sheet giao dịch</div>
+          </article>
+        </div>
+
+        <div class="charts-grid">
+          <div class="card chart-card">
+            <div class="card-head"><h3>Phân bổ số lô tồn theo nhóm (Sơn / VLH / Khí)</h3></div>
+            <div class="chart-wrap"><canvas id="chart-pt-groups"></canvas></div>
+          </div>
+          <div class="card chart-card">
+            <div class="card-head"><h3>Xu hướng giao dịch Sơn – Khí – VLH theo tháng</h3></div>
+            <div class="chart-wrap"><canvas id="chart-pt-trend"></canvas></div>
+          </div>
+          <div class="card chart-card">
+            <div class="card-head"><h3>Cơ cấu giao dịch Sơn / VLH / Khí theo tháng</h3></div>
+            <div class="chart-wrap"><canvas id="chart-pt-stacked"></canvas></div>
+          </div>
+          <div class="card chart-card">
+            <div class="card-head"><h3>Top 8 Dự án phát sinh Sơn – Khí – VLH (Lượt)</h3></div>
+            <div class="chart-wrap"><canvas id="chart-pt-proj"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Paint Unit-Separated Stock Summary -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>Tóm tắt Tồn kho tách riêng từng Đơn vị tính</h3>
+              <p>Không cộng trộn Lít / KG / Bình / Tấn</p>
+            </div>
+          </div>
+          <div class="table-wrap compact-table">
+            <table class="data-table">
+              <thead><tr><th>Nhóm quản lý</th><th>Phân nhóm vật tư</th><th>Số lô tồn</th><th>Tổng tồn UU</th><th>Đơn vị tính</th></tr></thead>
+              <tbody id="pt-unit-summary-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card filter-bar">
+          <input type="text" id="pt-search" class="input" placeholder="Tìm mã VT, diễn giải, lô, dự án..." />
+          <select id="pt-bgroup" class="select">
+            <option value="">Tất cả nhóm (Sơn / VLH / Khí)</option>
+            <option value="Sơn">Sơn</option>
+            <option value="VLH">VLH</option>
+            <option value="Khí">Khí</option>
+            <option value="Khác">Khác</option>
+          </select>
+          <select id="pt-project" class="select"><option value="">Tất cả dự án</option></select>
+          <input type="date" id="pt-from" class="date-input" title="Từ ngày" />
+          <input type="date" id="pt-to" class="date-input" title="Đến ngày" />
+          <div class="subtab-group">
+            <button class="subtab-btn active" data-paint-sub="zmm07">Tồn kho (zmm07)</button>
+            <button class="subtab-btn" data-paint-sub="tx">Nhật ký (giao dịch)</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3 id="pt-table-title">Danh sách Tồn kho Sơn – Khí – Dầu (zmm07)</h3>
+            <div class="head-right">
+              <span class="count-pill" id="pt-table-count">0 dòng</span>
+              <button class="btn-export" id="btn-export-paint">⬇ Xuất Excel (CSV)</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead id="pt-table-head"></thead>
+              <tbody id="pt-table-body"></tbody>
+            </table>
+          </div>
+          <div class="pager" id="pt-pager"></div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           TAB 4: KHO VTP
+           =============================================================== -->
+      <section class="tab-panel" id="tab-vtp">
+        <div class="kpi-grid kpi-4">
+          <article class="kpi-card" style="--accent:#d97706">
+            <div class="kpi-head"><span>Tổng Tồn UU (VTP)</span><span class="kpi-tag">SL</span></div>
+            <div class="kpi-val" id="vtp-kpi-uu">—</div>
+            <div class="kpi-sub" id="vtp-kpi-sku">Mã vật tư duy nhất</div>
+          </article>
+          <article class="kpi-card" style="--accent:#dc2626">
+            <div class="kpi-head"><span>Tồn Block</span><span class="kpi-tag">SL</span></div>
+            <div class="kpi-val" id="vtp-kpi-block">—</div>
+            <div class="kpi-sub">Từ sheet zmm07</div>
+          </article>
+          <article class="kpi-card" style="--accent:#2563eb">
+            <div class="kpi-head"><span>Tổng Lượt MB51</span><span class="kpi-tag">CHỨNG TỪ</span></div>
+            <div class="kpi-val" id="vtp-kpi-mb51">—</div>
+            <div class="kpi-sub" id="vtp-kpi-mb51-split">Nhập / Xuất</div>
+          </article>
+          <article class="kpi-card" style="--accent:#0d9488">
+            <div class="kpi-head"><span>Dự Án &amp; Kho Sloc</span><span class="kpi-tag">PHẠM VI</span></div>
+            <div class="kpi-val" id="vtp-kpi-proj">—</div>
+            <div class="kpi-sub" id="vtp-kpi-vendor">Kho Sloc</div>
+          </article>
+        </div>
+
+        <div class="charts-grid">
+          <div class="card chart-card">
+            <div class="card-head"><h3>Top 8 Phân nhóm VTP (Số dòng tồn)</h3></div>
+            <div class="chart-wrap"><canvas id="chart-vtp-groups"></canvas></div>
+          </div>
+          <div class="card chart-card">
+            <div class="card-head"><h3>Xu hướng chứng từ MB51 theo tháng (Nhập vs Xuất)</h3></div>
+            <div class="chart-wrap"><canvas id="chart-vtp-trend"></canvas></div>
+          </div>
+          <div class="card chart-card">
+            <div class="card-head"><h3>Phân bổ tồn kho VTP theo Kho (Sloc)</h3></div>
+            <div class="chart-wrap"><canvas id="chart-vtp-sloc"></canvas></div>
+          </div>
+          <div class="card chart-card">
+            <div class="card-head"><h3>Top 8 Vật tư VTP phát sinh MB51 nhiều nhất (Lượt)</h3></div>
+            <div class="chart-wrap"><canvas id="chart-vtp-top-sku"></canvas></div>
+          </div>
+        </div>
+
+        <div class="card filter-bar">
+          <input type="text" id="vtp-search" class="input" placeholder="Tìm mã VT, diễn giải, dự án, chứng từ..." />
+          <select id="vtp-group" class="select"><option value="">Tất cả phân nhóm</option></select>
+          <select id="vtp-sloc" class="select"><option value="">Tất cả kho Sloc</option></select>
+          <select id="vtp-dir" class="select">
+            <option value="">Tất cả chiều MB51</option>
+            <option value="Nhập">Chỉ Nhập (S)</option>
+            <option value="Xuất">Chỉ Xuất (H)</option>
+          </select>
+          <input type="date" id="vtp-from" class="date-input" title="Từ ngày" />
+          <input type="date" id="vtp-to" class="date-input" title="Đến ngày" />
+          <div class="subtab-group">
+            <button class="subtab-btn active" data-vtp-sub="zmm07">Tồn kho (zmm07)</button>
+            <button class="subtab-btn" data-vtp-sub="mb51">Nhật ký (MB51)</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3 id="vtp-table-title">Danh sách Tồn kho VTP (zmm07)</h3>
+            <div class="head-right">
+              <span class="count-pill" id="vtp-table-count">0 dòng</span>
+              <button class="btn-export" id="btn-export-vtp">⬇ Xuất Excel (CSV)</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead id="vtp-table-head"></thead>
+              <tbody id="vtp-table-body"></tbody>
+            </table>
+          </div>
+          <div class="pager" id="vtp-pager"></div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           TAB 5: BÁO CÁO NGÀY & SO SÁNH KỲ (CHO SẾP TỔNG)
+           =============================================================== -->
+      <section class="tab-panel" id="tab-reports">
+        <!-- Visual Charts for Daily Pulse & Period Comparison -->
+        <div class="charts-grid">
+          <div class="card chart-card">
+            <div class="card-head">
+              <div>
+                <h3>Nhịp Nhập – Xuất Thép 14 ngày hoạt động gần nhất (Tấn)</h3>
+                <p>Theo dõi biến động hàng ngày</p>
+              </div>
+            </div>
+            <div class="chart-wrap"><canvas id="chart-rep-14days"></canvas></div>
+          </div>
+          <div class="card chart-card">
+            <div class="card-head">
+              <div>
+                <h3>Biểu đồ So sánh Trực quan Kỳ A vs Kỳ B</h3>
+                <p>Đối chiếu nhanh khối lượng &amp; lượt giao dịch</p>
+              </div>
+            </div>
+            <div class="chart-wrap"><canvas id="chart-rep-compare"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Daily Report Section -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>1. Báo Cáo Phát Sinh Trong Ngày (Tổng Hợp 3 Kho)</h3>
+              <p>Chọn ngày để xem nhanh toàn bộ Nhập – Xuất của Thép, Sơn–Khí và VTP</p>
+            </div>
+            <div class="head-right">
+              <input type="date" id="rep-daily-date" class="date-input" />
+              <button class="btn-link" id="btn-rep-latest">Ngày mới nhất</button>
+            </div>
+          </div>
+          <div class="kpi-grid kpi-4" style="margin-bottom:14px">
+            <article class="kpi-card mini-kpi" style="--accent:#16a34a">
+              <div class="kpi-head"><span>Thép Nhập trong ngày</span><span class="kpi-tag">TẤN</span></div>
+              <div class="kpi-val" id="rep-day-st-in">—</div>
+              <div class="kpi-sub" id="rep-day-st-in-cnt">0 lượt</div>
+            </article>
+            <article class="kpi-card mini-kpi" style="--accent:#c83721">
+              <div class="kpi-head"><span>Thép Xuất trong ngày</span><span class="kpi-tag">TẤN</span></div>
+              <div class="kpi-val" id="rep-day-st-out">—</div>
+              <div class="kpi-sub" id="rep-day-st-out-cnt">0 lượt</div>
+            </article>
+            <article class="kpi-card mini-kpi" style="--accent:#0d9488">
+              <div class="kpi-head"><span>Giao dịch Sơn – Khí</span><span class="kpi-tag">LƯỢT</span></div>
+              <div class="kpi-val" id="rep-day-pt">—</div>
+              <div class="kpi-sub">Phát sinh trong ngày</div>
+            </article>
+            <article class="kpi-card mini-kpi" style="--accent:#d97706">
+              <div class="kpi-head"><span>Chứng từ VTP (MB51)</span><span class="kpi-tag">LƯỢT</span></div>
+              <div class="kpi-val" id="rep-day-vtp">—</div>
+              <div class="kpi-sub" id="rep-day-vtp-sub">Nhập / Xuất</div>
+            </article>
+          </div>
+          <div class="table-wrap compact-table">
+            <table class="data-table">
+              <thead><tr><th>Kho</th><th>Chiều / Loại</th><th>Mã VT</th><th>Tên vật tư</th><th>Số lượng</th><th>ĐVT</th><th>Dự án</th></tr></thead>
+              <tbody id="rep-daily-body">
+                <tr><td colspan="7" class="empty-cell">Đang tải báo cáo ngày...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Period Comparison Section (Month A vs Month B) -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>2. So Sánh 2 Kỳ (Tháng A vs Tháng B)</h3>
+              <p>Đối chiếu tốc độ Nhập – Xuất giữa hai tháng trên cả 3 kho</p>
+            </div>
+            <div class="head-right">
+              <select id="rep-month-a" class="select"></select>
+              <span style="font-weight:800;color:#64748b">vs</span>
+              <select id="rep-month-b" class="select"></select>
+            </div>
+          </div>
+          <div class="table-wrap compact-table">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Chỉ tiêu vận hành</th>
+                  <th id="cmp-col-a">Kỳ A</th>
+                  <th id="cmp-col-b">Kỳ B</th>
+                  <th>Chênh lệch</th>
+                  <th>Tăng / Giảm (%)</th>
+                </tr>
+              </thead>
+              <tbody id="rep-compare-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           TAB 6: 3D TOÀN CỤC NHÀ MÁY + DRILLDOWN BÃI THÉP 3D (CHỈ XEM)
+           =============================================================== -->
+      <section class="tab-panel tab-panel-3d" id="tab-global3d">
+        <div class="frame-3d-wrap">
+          <iframe id="iframe-global-3d" title="Mô Hình 3D Toàn Cục Nhà Máy Đại Dũng" src="about:blank"></iframe>
+          <iframe id="iframe-steel-3d" title="Bãi Thép 3D (Chỉ Xem)" src="about:blank" style="display:none;"></iframe>
+          <iframe id="iframe-office-3d" title="Văn Phòng 3D Kỹ Thuật & Điều Phối" src="about:blank" style="display:none;"></iframe>
+          <!-- Floating Live KPI Strip over Global 3D -->
+          <div class="hud-3d-kpi-strip" id="hud-3d-kpi-strip">
+            <button class="hud-3d-chip hud-3d-steel-btn" id="btn-open-steel3d-direct" title="Mở Bãi Thép 3D chi tiết (Chỉ xem)">
+              <span class="chip-dot" style="background:#f59e0b"></span>
+              <span>Xem Bãi Thép 3D →</span>
+            </button>
+            <button class="hud-3d-chip hud-3d-office-btn" id="btn-open-office3d-direct" title="Mở Khu Văn Phòng 3D (Cách 1 - Three.js 360°)">
+              <span class="chip-dot" style="background:#38bdf8"></span>
+              <span>Xem Văn Phòng 3D →</span>
+            </button>
+            <button class="hud-3d-chip" data-jump="steel">
+              <span class="chip-dot" style="background:#c83721"></span>
+              <span>Kho Thép: <b id="hud3d-steel">—</b></span>
+            </button>
+            <button class="hud-3d-chip" data-jump="paint">
+              <span class="chip-dot" style="background:#0d9488"></span>
+              <span>Sơn – Khí – VLH: <b id="hud3d-paint">—</b></span>
+            </button>
+            <button class="hud-3d-chip" data-jump="vtp">
+              <span class="chip-dot" style="background:#d97706"></span>
+              <span>Kho VTP: <b id="hud3d-vtp">—</b></span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

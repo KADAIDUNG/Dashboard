@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mặt Bằng 3D — Nền Lưới Ô Caro 150×150 (Đại Dũng)</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div id="zone-labels-layer"></div>
+
+  <!-- Top-Left Info Bar -->
+  <header class="hud-bar top-left">
+    <div class="title">MẶT BẰNG 3D — LƯỚI Ô CARO (150 × 150 ô)</div>
+    <div class="subtitle">Mỗi ô = 5m × 5m • Tổng 750m × 750m (Cột A–ET, Hàng 1–150)</div>
+  </header>
+
+  <!-- Quick View Buttons (Top-Center/Right) -->
+  <div class="hud-bar top-views">
+    <button class="view-btn active" data-view="photo">Góc ảnh mẫu</button>
+    <button class="view-btn" data-view="ship">Cận cảnh Tàu</button>
+    <button class="view-btn" data-view="iso">Phối cảnh 3D</button>
+    <button class="view-btn" data-view="top">Từ trên xuống (2D)</button>
+    <button class="view-btn" data-view="front">Chính diện (Nam)</button>
+    <span class="bar-divider"></span>
+    <button class="view-btn" id="btn-toggle-grid" title="Bật/Tắt lưới ô caro 150×150">Lưới ô caro</button>
+    <button class="view-btn" id="btn-toggle-panel" title="Ẩn/Hiện bảng tô ô (H)">Ẩn bảng vẽ</button>
+  </div>
+
+  <!-- Right Side Painter & Notes Panel -->
+  <aside class="hud-bar painter-panel" id="painter-panel">
+    <div class="panel-header">
+      <span>TÔ Ô & GHI CHÚ QUY HOẠCH</span>
+      <button id="btn-undo" class="mini-btn" title="Hoàn tác (Ctrl+Z)">Hoàn tác</button>
+    </div>
+
+    <!-- Tool Mode Selector -->
+    <div class="section">
+      <div class="label">Chế độ thao tác</div>
+      <div class="mode-grid">
+        <button class="mode-btn active" data-mode="orbit" title="Xoay, pan, zoom camera">Xoay 3D</button>
+        <button class="mode-btn" data-mode="rect" title="Kéo chuột trái để vẽ hình chữ nhật">Kéo vùng</button>
+        <button class="mode-btn" data-mode="brush" title="Bấm hoặc kéo để tô từng ô">Tô ô</button>
+        <button class="mode-btn" data-mode="erase" title="Bấm hoặc kéo để xóa ô đã tô">Tẩy ô</button>
+      </div>
+    </div>
+
+    <!-- Color Swatches -->
+    <div class="section">
+      <div class="label">Chọn màu hạng mục</div>
+      <div class="swatch-row" id="swatch-row">
+        <button class="swatch active" data-color="#2563eb" data-preset="Nhà xưởng chính" style="background:#2563eb" title="Nhà xưởng"></button>
+        <button class="swatch" data-color="#e03e1a" data-preset="Bãi cẩu trục" style="background:#e03e1a" title="Cẩu trục"></button>
+        <button class="swatch" data-color="#0ea5e9" data-preset="Sông / Âu tàu sà lan" style="background:#0ea5e9" title="Sông / Âu tàu"></button>
+        <button class="swatch" data-color="#f59e0b" data-preset="Khối văn phòng" style="background:#f59e0b" title="Văn phòng"></button>
+        <button class="swatch" data-color="#64748b" data-preset="Đường nội bộ / Bãi bê tông" style="background:#64748b" title="Đường / Bãi"></button>
+        <button class="swatch" data-color="#16a34a" data-preset="Cây xanh / Cảnh quan" style="background:#16a34a" title="Cây xanh"></button>
+        <button class="swatch" data-color="#9333ea" data-preset="Kho phụ trợ / Cổng" style="background:#9333ea" title="Kho / Cổng"></button>
+      </div>
+    </div>
+
+    <!-- Zone Name & Height Note -->
+    <div class="section">
+      <div class="label">Ghi chú cho vùng sắp tô</div>
+      <input type="text" id="zone-note-input" class="text-input" placeholder="VD: Nhà xưởng mái pin mặt trời..." value="Nhà xưởng chính" />
+      <div class="inline-row">
+        <label for="zone-height-input" class="small-label">Cao dự kiến (m):</label>
+        <input type="number" id="zone-height-input" class="num-input" min="0" max="100" step="1" placeholder="VD: 20" />
+      </div>
+      <div class="hint-text">Mẹo: Chuyển <b>Từ trên xuống (2D)</b> + <b>Kéo vùng</b> để vẽ nhanh và chuẩn nhất.</div>
+    </div>
+
+    <!-- Painted Zones List -->
+    <div class="section zones-section">
+      <div class="zones-header">
+        <span class="label" style="margin:0">Các khu đã đánh dấu (<span id="zone-count">0</span>)</span>
+        <button id="btn-clear-all" class="mini-btn danger">Xóa hết</button>
+      </div>
+      <div class="zones-list" id="zones-list">
+        <div class="empty-msg">Chưa có ô nào được tô. Chọn <b>Kéo vùng</b> hoặc <b>Tô ô</b> rồi vẽ lên mặt bằng.</div>
+      </div>
+    </div>
+
+    <!-- Export / Save Actions -->
+    <div class="action-row">
+      <button id="btn-save-ai" class="primary-btn">Lưu cho AI build</button>
+      <button id="btn-copy-prompt" class="secondary-btn">Copy Prompt</button>
+    </div>
+    <div id="save-status" class="save-status"></div>
+  </aside>
+
+  <!-- Hover Grid Coordinate Readout (Bottom-Left) -->
+  <div class="hud-bar bottom-left" id="cell-readout">
+    Di chuột lên mặt bằng để xem tọa độ ô (VD: C4)
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
