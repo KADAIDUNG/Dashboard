@@ -19,6 +19,8 @@ html, body {
   inset: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
+  touch-action: none;
 }
 
 #zone-labels-layer {
@@ -399,4 +401,116 @@ html, body {
 
 body.paint-cursor #canvas-container {
   cursor: crosshair;
+}
+
+/* =========================================================
+   MOBILE & TABLET RESPONSIVE HUD (3D TOÀN CỤC)
+   ========================================================= */
+@media (max-width: 960px) {
+  .top-left {
+    top: calc(10px + env(safe-area-inset-top));
+    left: 10px;
+    right: 10px;
+    padding: 8px 12px;
+  }
+
+  .top-left .title {
+    font-size: 12px;
+  }
+
+  .top-left .subtitle {
+    font-size: 10.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .top-views {
+    top: calc(10px + env(safe-area-inset-top));
+    left: 10px;
+    right: 10px;
+    transform: none;
+    max-width: calc(100vw - 20px);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 5px;
+    gap: 4px;
+  }
+
+  .top-views::-webkit-scrollbar {
+    display: none;
+  }
+
+  body:not(.is-embed) .top-views {
+    top: calc(64px + env(safe-area-inset-top));
+  }
+
+  .view-btn {
+    padding: 7px 11px;
+    font-size: 11.5px;
+    flex-shrink: 0;
+    min-height: 34px;
+  }
+
+  /* Convert Painter Panel into a sleek Mobile Bottom Sheet */
+  .painter-panel {
+    top: auto;
+    right: 10px;
+    left: 10px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    width: auto;
+    max-height: 56dvh;
+    border-radius: 16px;
+    padding: 12px;
+    z-index: 25;
+    box-shadow: 0 -8px 28px rgba(15, 25, 40, 0.24);
+  }
+
+  body.is-embed .painter-panel {
+    bottom: 62px;
+    max-height: 52dvh;
+  }
+
+  .text-input, .num-input {
+    font-size: 16px;
+    padding: 8px 10px;
+  }
+
+  .mode-btn {
+    padding: 9px 4px;
+    font-size: 11.5px;
+  }
+
+  .swatch {
+    width: 34px;
+    height: 30px;
+  }
+
+  .primary-btn, .secondary-btn {
+    padding: 10px;
+    font-size: 12.5px;
+  }
+
+  .bottom-left {
+    left: 10px;
+    right: 10px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    padding: 7px 11px;
+    font-size: 11px;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+@media (max-width: 560px) {
+  .top-left .subtitle {
+    display: none;
+  }
+
+  body:not(.is-embed) .top-views {
+    top: calc(48px + env(safe-area-inset-top));
+  }
 }

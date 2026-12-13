@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>3D Văn Phòng Kỹ Thuật &amp; Điều Phối — Đại Dũng Corporation</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -32,6 +32,8 @@
       inset: 0;
       width: 100vw;
       height: 100vh;
+      height: 100dvh;
+      touch-action: none;
     }
 
     #canvas-host::after {
@@ -556,6 +558,152 @@
       gap: 8px;
       margin-top: 4px;
     }
+
+    .bottom-hint .hint-mobile { display: none; }
+
+    /* =========================================================
+       MOBILE & TABLET RESPONSIVE HUD (3D VĂN PHÒNG)
+       ========================================================= */
+    @media (max-width: 960px) {
+      .top-hud {
+        top: calc(10px + env(safe-area-inset-top));
+        left: 10px;
+        right: 10px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+      }
+
+      .hud-group {
+        max-width: 100%;
+        padding: 5px 8px;
+        border-radius: 12px;
+      }
+
+      .hud-group:first-child {
+        justify-content: space-between;
+        overflow: hidden;
+      }
+
+      .hud-group:last-child {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        gap: 6px;
+      }
+
+      .hud-group:last-child::-webkit-scrollbar {
+        display: none;
+      }
+
+      .title-pill {
+        min-width: 0;
+        padding: 2px 4px;
+        gap: 8px;
+      }
+
+      .title-pill > div {
+        min-width: 0;
+      }
+
+      .title-main {
+        font-size: 12px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .title-sub {
+        font-size: 10px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .hud-btn {
+        padding: 7px 11px;
+        font-size: 11.5px;
+        min-height: 34px;
+        flex-shrink: 0;
+      }
+
+      /* Sleek Bottom Sheet Inspector on Mobile */
+      .inspector {
+        top: auto;
+        right: 10px;
+        left: 10px;
+        bottom: calc(10px + env(safe-area-inset-bottom));
+        width: auto;
+        max-height: 55dvh;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        padding: 14px;
+        border-radius: 18px;
+        transform: translateY(120%);
+      }
+
+      .inspector.open {
+        transform: translateY(0);
+      }
+
+      .ins-close {
+        width: 34px;
+        height: 34px;
+      }
+
+      .zone-pill {
+        font-size: 10.5px;
+        padding: 4px 10px;
+      }
+
+      .staff-tag {
+        font-size: 9.5px;
+        padding: 2px 6px;
+      }
+
+      .bottom-hint {
+        bottom: calc(10px + env(safe-area-inset-bottom));
+        left: 10px;
+        right: 10px;
+        transform: none;
+        white-space: normal;
+        text-align: center;
+        font-size: 10.5px;
+        padding: 6px 12px;
+        border-radius: 12px;
+      }
+
+      .bottom-hint .hint-desktop { display: none; }
+      .bottom-hint .hint-mobile { display: inline; }
+
+      .edit-bar {
+        bottom: calc(10px + env(safe-area-inset-bottom));
+        max-width: calc(100vw - 20px);
+        padding: 6px 8px;
+        border-radius: 14px;
+      }
+
+      .edit-selected {
+        border-right: none;
+        max-width: 100%;
+        width: 100%;
+        text-align: center;
+        padding: 2px 4px;
+      }
+
+      .rename-modal {
+        width: min(340px, calc(100vw - 24px));
+      }
+
+      .rename-field input {
+        font-size: 16px;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .title-sub { display: none; }
+      .btn-back { padding: 6px 9px; font-size: 11px; }
+    }
   </style>
 </head>
 <body>
@@ -613,7 +761,8 @@
   </aside>
 
   <div class="bottom-hint">
-    <b>Chuột trái</b> xoay 360° · <b>Cuộn</b> phóng to/nhỏ · <b>Chuột phải</b> dịch chuyển · <b>Bấm vào nhân sự / khu vực</b> để xem chi tiết
+    <span class="hint-desktop"><b>Chuột trái</b> xoay 360° · <b>Cuộn</b> phóng to/nhỏ · <b>Chuột phải</b> dịch chuyển · <b>Bấm vào nhân sự / khu vực</b> để xem chi tiết</span>
+    <span class="hint-mobile"><b>1 ngón</b> xoay 360° · <b>2 ngón</b> zoom/dịch · <b>Chạm nhân sự</b> xem chi tiết</span>
   </div>
 
   <script type="module" src="js/officeScene.js"></script>

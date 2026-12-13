@@ -1356,6 +1356,7 @@
           padding: 0 !important;
           width: 100vw !important;
           height: 100vh !important;
+          height: 100dvh !important;
           overflow: hidden !important;
           background: #0d1520 !important;
         }
@@ -1365,6 +1366,7 @@
           inset: 42px 0 0 0 !important;
           width: 100vw !important;
           height: calc(100vh - 42px) !important;
+          height: calc(100dvh - 42px) !important;
           margin: 0 !important;
           padding: 0 !important;
           z-index: 1000 !important;
@@ -1380,6 +1382,27 @@
           border-radius: 0 !important;
           border: none !important;
         }
+        @media (max-width: 767.98px) {
+          #btnBackToGlobal3DBar {
+            padding: 0 8px !important;
+            gap: 6px !important;
+          }
+          #btnBackToGlobal3DBar .ro-bar-title {
+            font-size: 11.5px !important;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+          #btnBackToGlobal3DBar .ro-bar-badge {
+            display: none !important;
+          }
+          #btnBackToGlobal3D {
+            padding: 5px 9px !important;
+            font-size: 11px !important;
+            white-space: nowrap;
+            flex-shrink: 0;
+          }
+        }
       `;
       document.head.appendChild(st);
 
@@ -1387,15 +1410,15 @@
       window.addEventListener('DOMContentLoaded', () => {
         const bar = document.createElement('div');
         bar.id = 'btnBackToGlobal3DBar';
-        bar.style.cssText = 'position:fixed;top:0;left:0;right:0;height:42px;z-index:2000;background:#121d2b;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 14px;border-bottom:1px solid rgba(255,255,255,0.12);font-family:"Be Vietnam Pro","Segoe UI",sans-serif;';
+        bar.style.cssText = 'position:fixed;top:0;left:0;right:0;height:42px;z-index:2000;background:#121d2b;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;border-bottom:1px solid rgba(255,255,255,0.12);font-family:"Be Vietnam Pro","Segoe UI",sans-serif;';
         bar.innerHTML = `
-          <div style="display:flex;align-items:center;gap:10px;">
+          <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
             <button type="button" id="btnBackToGlobal3D" style="background:#c83721;color:#fff;border:none;border-radius:7px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;">
               ← Quay lại 3D Toàn Cục
             </button>
-            <span style="font-size:13px;font-weight:700;">BÃI THÉP TẤM 3D — DDC SHIPYARD (150m × 18m)</span>
+            <span class="ro-bar-title" style="font-size:13px;font-weight:700;">BÃI THÉP TẤM 3D — DDC SHIPYARD (150m × 18m)</span>
           </div>
-          <span style="font-size:11px;font-weight:700;background:rgba(59,130,246,0.22);color:#93c5fd;border:1px solid rgba(59,130,246,0.45);padding:4px 10px;border-radius:999px;">
+          <span class="ro-bar-badge" style="font-size:11px;font-weight:700;background:rgba(59,130,246,0.22);color:#93c5fd;border:1px solid rgba(59,130,246,0.45);padding:4px 10px;border-radius:999px;white-space:nowrap;">
             CHẾ ĐỘ CHỈ XEM (READ-ONLY)
           </span>
         `;

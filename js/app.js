@@ -220,16 +220,31 @@ function renderChart(canvasId, config) {
   const canvas = byId(canvasId);
   if (!canvas || typeof Chart === 'undefined') return;
 
+  const isMobile = window.innerWidth <= 640;
+
   // Apply clean modern tooltips & room for 2.5D top/right extrusion
   config.options = config.options || {};
-  config.options.layout = { padding: { top: 12, right: 14, bottom: 4, left: 4 }, ...(config.options.layout || {}) };
+  config.options.layout = {
+    padding: isMobile ? { top: 8, right: 8, bottom: 2, left: 0 } : { top: 12, right: 14, bottom: 4, left: 4 },
+    ...(config.options.layout || {}),
+  };
+  const existingLegend = (config.options.plugins && config.options.plugins.legend) || {};
   config.options.plugins = {
     ...(config.options.plugins || {}),
+    legend: {
+      ...existingLegend,
+      labels: {
+        boxWidth: isMobile ? 10 : 14,
+        padding: isMobile ? 10 : 14,
+        font: { family: 'Be Vietnam Pro', weight: '600', size: isMobile ? 10 : 11.5 },
+        ...(existingLegend.labels || {}),
+      },
+    },
     tooltip: {
       backgroundColor: 'rgba(15, 23, 42, 0.94)',
       titleColor: '#f8fafc',
       bodyColor: '#e2e8f0',
-      padding: 10,
+      padding: isMobile ? 8 : 10,
       cornerRadius: 8,
       displayColors: true,
       ...((config.options.plugins && config.options.plugins.tooltip) || {}),
@@ -283,11 +298,18 @@ function renderChart(canvasId, config) {
     const isHorizontal = config.options?.indexAxis === 'y';
     ['x', 'y'].forEach((axis) => {
       const showGrid = isHorizontal ? axis === 'x' : axis === 'y';
+      const existingAxis = config.options.scales[axis] || {};
       config.options.scales[axis] = {
         border: { display: false },
         grid: { display: showGrid, color: 'rgba(148, 163, 184, 0.18)' },
-        ticks: { color: '#475569', font: { family: 'Be Vietnam Pro', weight: '600', size: 11 } },
-        ...(config.options.scales[axis] || {}),
+        ...existingAxis,
+        ticks: {
+          color: '#475569',
+          font: { family: 'Be Vietnam Pro', weight: '600', size: isMobile ? 9.5 : 11 },
+          autoSkip: true,
+          maxTicksLimit: isMobile ? (axis === 'x' && !isHorizontal ? 6 : 7) : undefined,
+          ...(existingAxis.ticks || {}),
+        },
       };
     });
   }
@@ -334,11 +356,41 @@ function renderPaginatedTable({ headId, bodyId, countId, pagerId, headers, rows,
 }
 
 // =====================================================================
-// TAB SWITCHING
+// MOBILE DRAWER & TAB SWITCHING
 // =====================================================================
+const appShellEl = document.querySelector('.app-shell');
+const sidebarEl = byId('app-sidebar');
+const drawerBackdropEl = byId('mobile-drawer-backdrop');
+const mobileMenuBtn = byId('btn-mobile-menu');
+const closeSidebarBtn = byId('btn-close-sidebar');
+
+function setMobileDrawer(open) {
+  if (!sidebarEl || !drawerBackdropEl) return;
+  sidebarEl.classList.toggle('drawer-open', open);
+  drawerBackdropEl.classList.toggle('open', open);
+  if (mobileMenuBtn) mobileMenuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
+mobileMenuBtn?.addEventListener('click', () => {
+  const isOpen = sidebarEl?.classList.contains('drawer-open');
+  setMobileDrawer(!isOpen);
+});
+closeSidebarBtn?.addEventListener('click', () => setMobileDrawer(false));
+drawerBackdropEl?.addEventListener('click', () => setMobileDrawer(false));
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') setMobileDrawer(false);
+});
+
 function switchTab(tabKey) {
   document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabKey));
+  document.querySelectorAll('.mobile-nav-item').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabKey));
   document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${tabKey}`));
+  if (appShellEl) appShellEl.classList.toggle('is-3d-active', tabKey === 'global3d');
+
+  setMobileDrawer(false);
+
+  const activePanel = byId(`tab-${tabKey}`);
+  if (activePanel && tabKey !== 'global3d') activePanel.scrollTop = 0;
 
   const [eyebrow, title] = TAB_META[tabKey] || TAB_META.overview;
   byId('page-eyebrow').textContent = eyebrow;
@@ -348,9 +400,16 @@ function switchTab(tabKey) {
     byId('iframe-global-3d').src = '3d/index.html?embed=1';
     state.iframe3dLoaded = true;
   }
+
+  // Ensure charts in the newly shown panel size cleanly after becoming visible
+  requestAnimationFrame(() => {
+    Object.values(charts).forEach((ch) => {
+      try { ch.resize(); } catch (_) {}
+    });
+  });
 }
 
-document.querySelectorAll('.nav-btn').forEach((btn) => {
+document.querySelectorAll('.nav-btn, .mobile-nav-item').forEach((btn) => {
   btn.addEventListener('click', () => switchTab(btn.dataset.tab));
 });
 document.querySelectorAll('[data-jump]').forEach((btn) => {

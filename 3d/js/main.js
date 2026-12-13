@@ -31,10 +31,12 @@ const VIEWS = {
   },
 };
 
+const isMobileDevice = window.innerWidth <= 768 || window.matchMedia('(pointer: coarse)').matches;
+
 // Renderer with photographic ACES Filmic tone mapping
 const container = document.getElementById('canvas-container');
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+const renderer = new THREE.WebGLRenderer({ antialias: !isMobileDevice || window.devicePixelRatio < 2, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobileDevice ? 1.5 : 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -78,7 +80,7 @@ scene.environment = pmrem.fromScene(skyScene, 0.02).texture;
 scene.environmentIntensity = 0.72;
 pmrem.dispose();
 
-const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 1, 5000);
+const camera = new THREE.PerspectiveCamera(window.innerWidth < window.innerHeight ? 50 : 42, window.innerWidth / window.innerHeight, 1, 5000);
 camera.position.copy(VIEWS.photo.pos);
 
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -97,7 +99,8 @@ scene.add(hemiLight);
 const sunLight = new THREE.DirectionalLight(0xfff4e0, 2.45);
 sunLight.position.copy(sunVec).multiplyScalar(420);
 sunLight.castShadow = true;
-sunLight.shadow.mapSize.set(4096, 4096);
+const shadowRes = isMobileDevice ? 2048 : 4096;
+sunLight.shadow.mapSize.set(shadowRes, shadowRes);
 sunLight.shadow.camera.near = 50;
 sunLight.shadow.camera.far = 1200;
 const d = 310;
@@ -173,12 +176,17 @@ function togglePanel() {
 btnTogglePanel.addEventListener('click', togglePanel);
 
 // When embedded inside the CEO Executive Dashboard (?embed=1), start in clean full-screen 3D mode!
-if (new URLSearchParams(window.location.search).get('embed') === '1') {
+const isEmbedMode = new URLSearchParams(window.location.search).get('embed') === '1';
+if (isEmbedMode) {
+  document.body.classList.add('is-embed');
   togglePanel();
   const topLeftTitle = document.querySelector('.top-left');
   if (topLeftTitle) topLeftTitle.style.display = 'none';
   const cellReadout = document.getElementById('cell-readout');
   if (cellReadout) cellReadout.style.display = 'none';
+} else if (isMobileDevice) {
+  // Collapse painter panel initially on mobile so the 3D factory is immediately visible
+  togglePanel();
 }
 window.addEventListener('keydown', (e) => {
   if (e.key.toLowerCase() === 'h' && document.activeElement.tagName !== 'INPUT') {
@@ -205,9 +213,10 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
 });
 
 renderer.domElement.addEventListener('pointerup', (e) => {
-  if (e.button !== 0 || gridOverlayGroup.visible) return;
+  if ((e.pointerType !== 'touch' && e.button !== 0) || gridOverlayGroup.visible) return;
   const dist = Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y);
-  if (dist > 6) return; // ignore orbit drag
+  const maxTapDist = e.pointerType === 'touch' ? 12 : 6;
+  if (dist > maxTapDist) return; // ignore orbit drag
 
   pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
   pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
@@ -218,6 +227,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 });
 
 window.addEventListener('pointermove', (e) => {
+  if (e.pointerType === 'touch') return;
   pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
   pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
 
@@ -287,6 +297,7 @@ controls.addEventListener('start', () => {
 });
 
 window.addEventListener('resize', () => {
+  camera.fov = window.innerWidth < window.innerHeight ? 50 : 42;
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);

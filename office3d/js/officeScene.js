@@ -27,12 +27,15 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x090f1c);
 scene.fog = new THREE.FogExp2(0x090f1c, 0.0068);
 
-const camera = new THREE.PerspectiveCamera(34, window.innerWidth / window.innerHeight, 0.1, 200);
+const isMobileDevice = window.innerWidth <= 768 || window.matchMedia('(pointer: coarse)').matches;
+const getResponsiveFov = () => (window.innerWidth < window.innerHeight ? 46 : 34);
+
+const camera = new THREE.PerspectiveCamera(getResponsiveFov(), window.innerWidth / window.innerHeight, 0.1, 200);
 camera.position.set(-18.5, 19.5, 22.5);
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ antialias: !isMobileDevice || window.devicePixelRatio < 2, powerPreference: 'high-performance' });
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25)); // crisp + 2.5x smoother GPU FPS
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobileDevice ? 1.15 : 1.25)); // crisp + 2.5x smoother GPU FPS
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate = false; // Bake static shadows once -> huge 60fps boost with AAA GLBs!
@@ -90,7 +93,8 @@ scene.add(hemiLight);
 const keyLight = new THREE.DirectionalLight(0xffdca3, 1.55);
 keyLight.position.set(-20, 16, 14);
 keyLight.castShadow = true;
-keyLight.shadow.mapSize.set(2048, 2048);
+const officeShadowRes = isMobileDevice ? 1024 : 2048;
+keyLight.shadow.mapSize.set(officeShadowRes, officeShadowRes);
 keyLight.shadow.camera.left = -17;
 keyLight.shadow.camera.right = 17;
 keyLight.shadow.camera.top = 16;
@@ -3352,6 +3356,7 @@ function animate() {
 window.addEventListener('resize', () => {
   const w = window.innerWidth;
   const h = window.innerHeight;
+  camera.fov = getResponsiveFov();
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   renderer.setSize(w, h);
