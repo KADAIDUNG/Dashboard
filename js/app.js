@@ -497,7 +497,9 @@ function renderOverview() {
   const steelOutTon = stTrans.filter((r) => r.type === 'Xuất').reduce((s, r) => s + r.qtyTon, 0);
 
   const paintSkus = new Set(ptStock.map((r) => r.code)).size;
-  const paintVlhTon = ptStock.filter((r) => r.businessGroup === 'VLH').reduce((s, r) => s + r.qty, 0);
+  const paintVlhTon = ptStock
+    .filter((r) => r.businessGroup === 'VLH' && r.unit === 'Tấn')
+    .reduce((s, r) => s + r.qty, 0);
 
   const vtpUu = vtpStock.reduce((s, r) => s + r.uu, 0);
   const vtpSkus = new Set(vtpStock.map((r) => r.code)).size;
@@ -920,17 +922,26 @@ function renderPaintTab() {
   const queHanRows = stock.filter((r) => r.vlhSubGroup === 'Que hàn');
   const khiRows = stock.filter((r) => r.businessGroup === 'Khí');
 
-  const dayHanSum = dayHanRows.reduce((s, r) => s + r.qty, 0);
-  const thuocHanSum = thuocHanRows.reduce((s, r) => s + r.qty, 0);
-  const queHanSum = queHanRows.reduce((s, r) => s + r.qty, 0);
-  const vlhTotal = dayHanSum + thuocHanSum + queHanSum;
+  const dayHanSum = dayHanRows.filter((r) => r.unit === 'Tấn').reduce((s, r) => s + r.qty, 0);
+  const thuocHanSum = thuocHanRows.filter((r) => r.unit === 'Tấn').reduce((s, r) => s + r.qty, 0);
+  const queHanTon = queHanRows.filter((r) => r.unit === 'Tấn').reduce((s, r) => s + r.qty, 0);
+  const queHanKg = queHanTon * 1000;
+  const queHanCay = queHanRows.filter((r) => /cây|cay/i.test(r.unit || '')).reduce((s, r) => s + r.qty, 0);
+  const vlhTotalTon = dayHanSum + thuocHanSum + queHanTon;
+
+  const queHanParts = [];
+  if (queHanKg > 0) queHanParts.push(`${fmt(queHanKg)} Kg`);
+  if (queHanCay > 0) queHanParts.push(`${fmtInt(queHanCay)} Cây`);
+  const queHanText = queHanParts.length > 0 ? queHanParts.join(' · ') : '0 Kg';
 
   byId('pt-kpi-son').textContent = fmt(sonRows.reduce((s, r) => s + r.qty, 0));
   byId('pt-kpi-son-sub').textContent = `${fmtInt(new Set(sonRows.map((r) => r.code)).size)} mã vật tư Sơn`;
-  byId('pt-kpi-quehan').textContent = `${fmt(queHanSum)} Tấn`;
+  byId('pt-kpi-quehan').textContent = queHanText;
   byId('pt-kpi-thuochan').textContent = `${fmt(thuocHanSum)} Tấn`;
   byId('pt-kpi-dayhan').textContent = `${fmt(dayHanSum)} Tấn`;
-  byId('pt-kpi-vlh-sub').textContent = `Tổng VLH: ${fmt(vlhTotal)} Tấn • Quy đổi KG → Tấn`;
+  byId('pt-kpi-vlh-sub').textContent = queHanCay > 0
+    ? `Tổng trọng lượng: ${fmt(vlhTotalTon)} Tấn (+ ${fmtInt(queHanCay)} Cây)`
+    : `Tổng VLH: ${fmt(vlhTotalTon)} Tấn • Quy đổi KG → Tấn`;
   byId('pt-kpi-khi').textContent = fmt(khiRows.reduce((s, r) => s + r.qty, 0));
   byId('pt-kpi-khi-sub').textContent = `${fmtInt(new Set(khiRows.map((r) => r.code)).size)} mã Khí & Nhiên liệu`;
   byId('pt-kpi-tx').textContent = fmtInt(trans.length);
