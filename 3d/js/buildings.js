@@ -848,18 +848,7 @@ export function buildCompanyArchitecture() {
       materials,
       signTitle: 'KHỐI VĂN PHÒNG 2',
       canopyCount: 2,
-    })
-  );
-
-  // =========================================================================
-  // KHO VTP (VẬT TƯ PHỤ) — Gắn liền cuối phía Tây dãy văn phòng, ngay Cổng 1
-  // Vị trí: D60 -> J63 + CLUSTER_OFFSET (AP103 -> AV106 | 35m x 20m | Cao 10m)
-  // =========================================================================
-  group.add(
-    createVtpWarehouseBlock({
-      box: rangeToWorldBox('D60', 'J63', CLUSTER_OFFSET),
-      height: 10.0,
-      materials,
+      hasVtpEndBay: true,
     })
   );
 
@@ -867,153 +856,9 @@ export function buildCompanyArchitecture() {
 }
 
 /**
- * Detailed Industrial VTP (Auxiliary Materials) Warehouse attached to West end of Office Wing, facing Cổng 1
- */
-function createVtpWarehouseBlock({ box, height = 10.0, materials }) {
-  const wh = new THREE.Group();
-  wh.position.set(box.centerX, 0, box.centerZ);
-
-  const { width, depth } = box;
-  const wallH = height - 1.2;
-
-  // 1. Concrete loading apron & plinth slab
-  const apron = new THREE.Mesh(new THREE.BoxGeometry(width + 2.4, 0.36, depth + 4.0), materials.plinth);
-  apron.position.set(0, 0.18, 0.9);
-  apron.receiveShadow = true;
-  wh.add(apron);
-
-  // 2. Main enclosed ribbed-steel VTP warehouse hall
-  const body = new THREE.Mesh(
-    new THREE.BoxGeometry(width - 0.6, wallH, depth - 0.6),
-    materials.cladding
-  );
-  body.position.y = wallH / 2;
-  body.castShadow = true;
-  body.receiveShadow = true;
-  wh.add(body);
-
-  // Amber-gold VTP corporate stripe band wrapping upper walls (matches Tab IV VTP color #d97706!)
-  const amberMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.45, metalness: 0.18 });
-  const stripe = new THREE.Mesh(new THREE.BoxGeometry(width - 0.3, 0.95, depth - 0.3), amberMat);
-  stripe.position.y = wallH - 0.85;
-  wh.add(stripe);
-
-  // Concrete lower bumper plinth wrapping walls
-  const baseTrim = new THREE.Mesh(new THREE.BoxGeometry(width - 0.25, 1.4, depth - 0.25), materials.plinth);
-  baseTrim.position.y = 0.7;
-  wh.add(baseTrim);
-
-  // 3. Industrial red-accent pitched/mono-slope roof matching adjacent office wing roofline
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(width + 1.6, 0.75, depth + 1.8), materials.redAccent);
-  roof.position.y = wallH + 0.42;
-  roof.castShadow = true;
-  roof.receiveShadow = true;
-  wh.add(roof);
-
-  const roofCap = new THREE.Mesh(new THREE.BoxGeometry(width + 1.0, 0.35, depth + 1.2), materials.roof);
-  roofCap.position.y = wallH + 0.88;
-  wh.add(roofCap);
-
-  // 4. Two wide OPEN VTP loading bay shutter doors facing South (+Z) directly toward Cổng 1
-  const doorW = 8.4;
-  const doorH = 5.4;
-  const rolledH = doorH * 0.18;
-  [-width * 0.23, width * 0.23].forEach((dx) => {
-    const zFace = depth / 2 - 0.25;
-
-    // Red steel door portal frame
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(doorW + 1.0, doorH + 0.6, 0.65), materials.redAccent);
-    frame.position.set(dx, (doorH + 0.6) / 2, zFace);
-    wh.add(frame);
-
-    // Open illuminated warehouse interior
-    const opening = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, 0.72), materials.openBayInterior);
-    opening.position.set(dx, doorH / 2, zFace);
-    wh.add(opening);
-
-    // Rolled-up shutter tucked cleanly at top + hazard bottom bar
-    const rolled = new THREE.Mesh(new THREE.BoxGeometry(doorW, rolledH, 0.8), materials.shutterDoor);
-    rolled.position.set(dx, doorH - rolledH / 2, zFace + 0.04);
-    wh.add(rolled);
-
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(doorW, 0.28, 0.84), materials.hazardStripe);
-    bar.position.set(dx, doorH - rolledH - 0.12, zFace + 0.06);
-    wh.add(bar);
-
-    // Cantilevered steel rain canopy above each VTP loading door
-    const canopy = new THREE.Mesh(new THREE.BoxGeometry(doorW + 1.8, 0.35, 2.4), materials.darkSlate);
-    canopy.position.set(dx, doorH + 0.65, zFace + 1.15);
-    canopy.castShadow = true;
-    wh.add(canopy);
-
-    // Safety bollards flanking the loading bay
-    [-doorW / 2 - 0.8, doorW / 2 + 0.8].forEach((bx) => {
-      const bol = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 1.5, 8), materials.hazardStripe);
-      bol.position.set(dx + bx, 0.75, zFace + 1.0);
-      bol.castShadow = true;
-      wh.add(bol);
-    });
-  });
-
-  // 5. Crisp Corporate Facade Signboard: "KHO VTP — VẬT TƯ PHỤ" facing South toward Cổng 1
-  const signCanvas = document.createElement('canvas');
-  signCanvas.width = 1024;
-  signCanvas.height = 192;
-  const ctx = signCanvas.getContext('2d');
-  ctx.fillStyle = '#1e293b';
-  ctx.fillRect(0, 0, 1024, 192);
-  ctx.fillStyle = '#d97706';
-  ctx.fillRect(0, 0, 1024, 16);
-  ctx.fillRect(0, 176, 1024, 16);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '900 72px "Segoe UI", Arial, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('KHO VTP', 512, 74);
-  ctx.fillStyle = '#fde68a';
-  ctx.font = '700 36px "Segoe UI", Arial, sans-serif';
-  ctx.fillText('VẬT TƯ PHỤ — ĐẠI DŨNG', 512, 138);
-  const signTex = new THREE.CanvasTexture(signCanvas);
-  signTex.colorSpace = THREE.SRGBColorSpace;
-  signTex.anisotropy = 16;
-
-  const signBoard = new THREE.Mesh(
-    new THREE.BoxGeometry(14.5, 2.6, 0.45),
-    [
-      materials.darkSlate, materials.darkSlate, materials.darkSlate, materials.darkSlate,
-      new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.35 }),
-      materials.darkSlate,
-    ]
-  );
-  signBoard.position.set(0, wallH + 1.85, depth / 2 + 0.35);
-  signBoard.castShadow = true;
-  wh.add(signBoard);
-
-  // 6. Stacked supply pallets on the loading apron outside Kho VTP
-  const palletWood = new THREE.MeshStandardMaterial({ color: 0xa17445, roughness: 0.85 });
-  const crateBlue = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.55 });
-  const crateCarton = new THREE.MeshStandardMaterial({ color: 0xc29b6e, roughness: 0.78 });
-  [
-    { x: -width * 0.44, z: depth / 2 + 1.35, mat: crateCarton },
-    { x: 0, z: depth / 2 + 1.35, mat: crateBlue },
-    { x: width * 0.44, z: depth / 2 + 1.35, mat: crateCarton },
-  ].forEach((p) => {
-    const base = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.25, 1.5), palletWood);
-    base.position.set(p.x, 0.48, p.z);
-    wh.add(base);
-    const boxMesh = new THREE.Mesh(new THREE.BoxGeometry(1.65, 1.35, 1.35), p.mat);
-    boxMesh.position.set(p.x, 1.28, p.z);
-    boxMesh.castShadow = true;
-    wh.add(boxMesh);
-  });
-
-  return wh;
-}
-
-/**
  * 1-story #FFCC00 enclosed office on ground floor + open-air covered parking deck (no walls!) on Floor 2
  */
-function createTwoStoryOfficeBlock({ box, height = 10, materials, signTitle, canopyCount = 1 }) {
+function createTwoStoryOfficeBlock({ box, height = 10, materials, signTitle, canopyCount = 1, hasVtpEndBay = false }) {
   const blk = new THREE.Group();
   blk.position.set(box.centerX, 0, box.centerZ);
 
@@ -1190,6 +1035,86 @@ function createTwoStoryOfficeBlock({ box, height = 10, materials, signTitle, can
     const trim = new THREE.Mesh(new THREE.BoxGeometry(13.2, 0.16, 4.0), materials.redAccent);
     trim.position.set(xOff, 4.02, depth / 2 + 1.8);
     blk.add(trim);
+  }
+
+  // 6. KHO VTP integrated directly into the West end bay of the #FFCC00 yellow office wing (right beside Cổng 1!)
+  if (hasVtpEndBay) {
+    const vtpX = -width / 2 + 11.5;
+    const zFace = depth / 2 - 0.35;
+    const doorW = 7.4;
+    const doorH = 3.7;
+    const rolledH = doorH * 0.18;
+
+    // Red steel shutter frame + open illuminated VTP warehouse bay directly inside the yellow #FFCC00 ground floor
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.9, doorH + 0.45, 0.5), materials.redAccent);
+    frame.position.set(vtpX, (doorH + 0.45) / 2, zFace);
+    blk.add(frame);
+
+    const opening = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, 0.56), materials.openBayInterior);
+    opening.position.set(vtpX, doorH / 2, zFace);
+    blk.add(opening);
+
+    const rolled = new THREE.Mesh(new THREE.BoxGeometry(doorW, rolledH, 0.64), materials.shutterDoor);
+    rolled.position.set(vtpX, doorH - rolledH / 2, zFace + 0.04);
+    blk.add(rolled);
+
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(doorW, 0.22, 0.68), materials.hazardStripe);
+    bar.position.set(vtpX, doorH - rolledH - 0.1, zFace + 0.06);
+    blk.add(bar);
+
+    // Safety bollards & VTP supply pallets right beside the West-end bay
+    [-doorW / 2 - 0.75, doorW / 2 + 0.75].forEach((bx) => {
+      const bol = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 1.3, 8), materials.hazardStripe);
+      bol.position.set(vtpX + bx, 0.65, zFace + 0.85);
+      bol.castShadow = true;
+      blk.add(bol);
+    });
+
+    const palletWood = new THREE.MeshStandardMaterial({ color: 0xa17445, roughness: 0.85 });
+    const crateCarton = new THREE.MeshStandardMaterial({ color: 0xc29b6e, roughness: 0.78 });
+    [-width / 2 + 3.2, -width / 2 + 5.6].forEach((px) => {
+      const base = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.22, 1.3), palletWood);
+      base.position.set(px, 0.46, depth / 2 + 0.95);
+      blk.add(base);
+      const crate = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.15, 1.15), crateCarton);
+      crate.position.set(px, 1.14, depth / 2 + 0.95);
+      crate.castShadow = true;
+      blk.add(crate);
+    });
+
+    // Crisp "KHO VTP" signboard mounted cleanly on the South edge of the yellow office wing's West end!
+    const sc = document.createElement('canvas');
+    sc.width = 768;
+    sc.height = 160;
+    const sctx = sc.getContext('2d');
+    sctx.fillStyle = '#1e293b';
+    sctx.fillRect(0, 0, 768, 160);
+    sctx.fillStyle = '#d97706';
+    sctx.fillRect(0, 0, 768, 14);
+    sctx.fillRect(0, 146, 768, 14);
+    sctx.fillStyle = '#ffffff';
+    sctx.font = '900 66px "Segoe UI", Arial, sans-serif';
+    sctx.textAlign = 'center';
+    sctx.textBaseline = 'middle';
+    sctx.fillText('KHO VTP', 384, 66);
+    sctx.fillStyle = '#fde68a';
+    sctx.font = '700 30px "Segoe UI", Arial, sans-serif';
+    sctx.fillText('VẬT TƯ PHỤ', 384, 120);
+    const sTex = new THREE.CanvasTexture(sc);
+    sTex.colorSpace = THREE.SRGBColorSpace;
+    sTex.anisotropy = 16;
+
+    const signBoard = new THREE.Mesh(
+      new THREE.BoxGeometry(11.5, 2.2, 0.4),
+      [
+        materials.darkSlate, materials.darkSlate, materials.darkSlate, materials.darkSlate,
+        new THREE.MeshStandardMaterial({ map: sTex, roughness: 0.35 }),
+        materials.darkSlate,
+      ]
+    );
+    signBoard.position.set(vtpX, roofY + 1.65, depth / 2 + 0.55);
+    signBoard.castShadow = true;
+    blk.add(signBoard);
   }
 
   return blk;
