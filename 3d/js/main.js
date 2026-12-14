@@ -207,8 +207,15 @@ zoneTip.style.cssText = 'position:fixed;z-index:40;pointer-events:none;display:n
 zoneTip.innerHTML = 'Bãi Thép Tấm 3D <span style="color:#fbbf24;margin-left:4px;">• Bấm để xem chi tiết →</span>';
 document.body.appendChild(zoneTip);
 
-let hoveringSteelYard = false;
+let hoveredZone = null; // 'steel' | 'vtp' | null
 let downPt = { x: 0, y: 0 };
+
+function getVtpTargets() {
+  return {
+    hitbox: architectureGroup?.userData?.vtpHitbox || null,
+    highlight: architectureGroup?.userData?.vtpHighlight || null,
+  };
+}
 
 renderer.domElement.addEventListener('pointerdown', (e) => {
   downPt = { x: e.clientX, y: e.clientY };
@@ -223,6 +230,11 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
   pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
+  const { hitbox: vtpHitbox } = getVtpTargets();
+  if (vtpHitbox && raycaster.intersectObject(vtpHitbox).length > 0) {
+    window.parent.postMessage({ type: 'OPEN_VTP_3D' }, '*');
+    return;
+  }
   if (steelYardHitbox && raycaster.intersectObject(steelYardHitbox).length > 0) {
     window.parent.postMessage({ type: 'OPEN_STEEL_3D' }, '*');
   }
@@ -235,21 +247,28 @@ window.addEventListener('pointermove', (e) => {
 
   raycaster.setFromCamera(pointer, camera);
 
-  // Check hover on clickable Bãi Thép Tấm (when not painting grid)
-  if (!gridOverlayGroup.visible && steelYardHitbox) {
-    const hitSteel = raycaster.intersectObject(steelYardHitbox);
-    hoveringSteelYard = hitSteel.length > 0;
-    if (steelYardHighlight) steelYardHighlight.visible = hoveringSteelYard;
-    renderer.domElement.style.cursor = hoveringSteelYard ? 'pointer' : '';
-    if (hoveringSteelYard) {
+  // Check hover on clickable Kho VTP & Bãi Thép Tấm (when not painting grid)
+  const { hitbox: vtpHitbox, highlight: vtpHighlight } = getVtpTargets();
+  if (!gridOverlayGroup.visible) {
+    const hitVtp = vtpHitbox && raycaster.intersectObject(vtpHitbox).length > 0;
+    const hitSteel = !hitVtp && steelYardHitbox && raycaster.intersectObject(steelYardHitbox).length > 0;
+    hoveredZone = hitVtp ? 'vtp' : hitSteel ? 'steel' : null;
+    if (vtpHighlight) vtpHighlight.visible = hitVtp;
+    if (steelYardHighlight) steelYardHighlight.visible = hitSteel;
+    renderer.domElement.style.cursor = hoveredZone ? 'pointer' : '';
+    if (hoveredZone) {
+      zoneTip.innerHTML = hoveredZone === 'vtp'
+        ? 'Kho VTP (Vật Tư Phụ) 3D <span style="color:#fbbf24;margin-left:4px;">• Bấm để xem chi tiết →</span>'
+        : 'Bãi Thép Tấm 3D <span style="color:#fbbf24;margin-left:4px;">• Bấm để xem chi tiết →</span>';
       zoneTip.style.display = 'block';
       zoneTip.style.left = `${e.clientX + 14}px`;
       zoneTip.style.top = `${e.clientY - 12}px`;
     } else {
       zoneTip.style.display = 'none';
     }
-  } else if (hoveringSteelYard) {
-    hoveringSteelYard = false;
+  } else if (hoveredZone) {
+    hoveredZone = null;
+    if (vtpHighlight) vtpHighlight.visible = false;
     if (steelYardHighlight) steelYardHighlight.visible = false;
     zoneTip.style.display = 'none';
   }

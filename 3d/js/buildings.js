@@ -841,16 +841,17 @@ export function buildCompanyArchitecture() {
     })
   );
 
-  group.add(
-    createTwoStoryOfficeBlock({
-      box: rangeToWorldBox('K60', 'AN63', CLUSTER_OFFSET),
-      height: 10.0,
-      materials,
-      signTitle: 'KHỐI VĂN PHÒNG 2',
-      canopyCount: 2,
-      hasVtpEndBay: true,
-    })
-  );
+  const officeBlock2 = createTwoStoryOfficeBlock({
+    box: rangeToWorldBox('K60', 'AN63', CLUSTER_OFFSET),
+    height: 10.0,
+    materials,
+    signTitle: 'KHỐI VĂN PHÒNG 2',
+    canopyCount: 2,
+    hasVtpEndBay: true,
+  });
+  group.add(officeBlock2);
+  if (officeBlock2.userData.vtpHitbox) group.userData.vtpHitbox = officeBlock2.userData.vtpHitbox;
+  if (officeBlock2.userData.vtpHighlight) group.userData.vtpHighlight = officeBlock2.userData.vtpHighlight;
 
   return group;
 }
@@ -1115,6 +1116,32 @@ function createTwoStoryOfficeBlock({ box, height = 10, materials, signTitle, can
     signBoard.position.set(vtpX, roofY + 1.65, depth / 2 + 0.55);
     signBoard.castShadow = true;
     blk.add(signBoard);
+
+    // Clickable invisible hitbox & glowing amber hover outline for Kho VTP 3D drilldown!
+    const vtpBayW = 24;
+    const vtpHitbox = new THREE.Mesh(
+      new THREE.BoxGeometry(vtpBayW, height + 3.5, depth + 4),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    vtpHitbox.position.set(vtpX, (height + 3.5) / 2, 0.5);
+    vtpHitbox.name = 'vtpWarehouseHitbox';
+    blk.add(vtpHitbox);
+
+    const vtpHighlight = new THREE.Mesh(
+      new THREE.BoxGeometry(vtpBayW + 0.8, height + 2.6, depth + 2.4),
+      new THREE.MeshBasicMaterial({
+        color: 0xf59e0b,
+        transparent: true,
+        opacity: 0.24,
+        depthWrite: false,
+      })
+    );
+    vtpHighlight.position.set(vtpX, (height + 2.6) / 2, 0.2);
+    vtpHighlight.visible = false;
+    blk.add(vtpHighlight);
+
+    blk.userData.vtpHitbox = vtpHitbox;
+    blk.userData.vtpHighlight = vtpHighlight;
   }
 
   return blk;

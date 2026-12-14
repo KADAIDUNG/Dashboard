@@ -382,7 +382,7 @@ window.addEventListener('keydown', (e) => {
 });
 
 function sync3dPauseState(activeFrameId) {
-  ['iframe-global-3d', 'iframe-steel-3d', 'iframe-office-3d'].forEach((id) => {
+  ['iframe-global-3d', 'iframe-steel-3d', 'iframe-vtp-3d', 'iframe-office-3d'].forEach((id) => {
     const f = byId(id);
     if (!f || !f.contentWindow) return;
     try {
@@ -417,7 +417,8 @@ function switchTab(tabKey) {
   } else {
     const officeVisible = byId('iframe-office-3d')?.style.display === 'block';
     const steelVisible = byId('iframe-steel-3d')?.style.display === 'block';
-    sync3dPauseState(officeVisible ? 'iframe-office-3d' : steelVisible ? 'iframe-steel-3d' : 'iframe-global-3d');
+    const vtpVisible = byId('iframe-vtp-3d')?.style.display === 'block';
+    sync3dPauseState(officeVisible ? 'iframe-office-3d' : steelVisible ? 'iframe-steel-3d' : vtpVisible ? 'iframe-vtp-3d' : 'iframe-global-3d');
   }
 
   // Ensure charts in the newly shown panel size cleanly after becoming visible
@@ -442,6 +443,7 @@ function openSteelYard3DReadOnly() {
   switchTab('global3d');
   const globalFrame = byId('iframe-global-3d');
   const steelFrame = byId('iframe-steel-3d');
+  const vtpFrame = byId('iframe-vtp-3d');
   const officeFrame = byId('iframe-office-3d');
   const kpiStrip = byId('hud-3d-kpi-strip');
 
@@ -450,6 +452,7 @@ function openSteelYard3DReadOnly() {
     state.steel3dLoaded = true;
   }
   globalFrame.style.display = 'none';
+  if (vtpFrame) vtpFrame.style.display = 'none';
   if (officeFrame) officeFrame.style.display = 'none';
   kpiStrip.style.display = 'none';
   steelFrame.style.display = 'block';
@@ -460,6 +463,8 @@ function openSteelYard3DReadOnly() {
 
 function closeSteelYard3DReadOnly() {
   byId('iframe-steel-3d').style.display = 'none';
+  const vtpFrame = byId('iframe-vtp-3d');
+  if (vtpFrame) vtpFrame.style.display = 'none';
   const officeFrame = byId('iframe-office-3d');
   if (officeFrame) officeFrame.style.display = 'none';
   byId('iframe-global-3d').style.display = 'block';
@@ -470,10 +475,33 @@ function closeSteelYard3DReadOnly() {
   byId('page-title').textContent = title;
 }
 
+function openVtp3DReadOnly() {
+  switchTab('global3d');
+  const globalFrame = byId('iframe-global-3d');
+  const steelFrame = byId('iframe-steel-3d');
+  const vtpFrame = byId('iframe-vtp-3d');
+  const officeFrame = byId('iframe-office-3d');
+  const kpiStrip = byId('hud-3d-kpi-strip');
+
+  if (!state.vtp3dLoaded) {
+    vtpFrame.src = 'vtp3d/index.html?readonly=1#warehouse3d';
+    state.vtp3dLoaded = true;
+  }
+  globalFrame.style.display = 'none';
+  steelFrame.style.display = 'none';
+  if (officeFrame) officeFrame.style.display = 'none';
+  kpiStrip.style.display = 'none';
+  vtpFrame.style.display = 'block';
+  sync3dPauseState('iframe-vtp-3d');
+  byId('page-eyebrow').textContent = '3D / KHO VẬT TƯ PHỤ (VTP · CHỈ XEM)';
+  byId('page-title').textContent = 'Kho VTP 3D — Không Gian Kệ Hàng & Heatmap Tồn Kho (Read-Only)';
+}
+
 function openOffice3D() {
   switchTab('global3d');
   const globalFrame = byId('iframe-global-3d');
   const steelFrame = byId('iframe-steel-3d');
+  const vtpFrame = byId('iframe-vtp-3d');
   const officeFrame = byId('iframe-office-3d');
   const kpiStrip = byId('hud-3d-kpi-strip');
 
@@ -483,6 +511,7 @@ function openOffice3D() {
   }
   globalFrame.style.display = 'none';
   steelFrame.style.display = 'none';
+  if (vtpFrame) vtpFrame.style.display = 'none';
   kpiStrip.style.display = 'none';
   officeFrame.style.display = 'block';
   sync3dPauseState('iframe-office-3d');
@@ -494,11 +523,14 @@ window.addEventListener('message', (e) => {
   if (!e.data || typeof e.data !== 'object') return;
   if (e.data.type === 'OPEN_STEEL_3D') openSteelYard3DReadOnly();
   else if (e.data.type === 'CLOSE_STEEL_3D') closeSteelYard3DReadOnly();
+  else if (e.data.type === 'OPEN_VTP_3D') openVtp3DReadOnly();
+  else if (e.data.type === 'CLOSE_VTP_3D') closeSteelYard3DReadOnly();
   else if (e.data.type === 'OPEN_OFFICE_3D') openOffice3D();
   else if (e.data.type === 'CLOSE_OFFICE_3D') closeSteelYard3DReadOnly();
 });
 
 byId('btn-open-steel3d-direct')?.addEventListener('click', openSteelYard3DReadOnly);
+byId('btn-open-vtp3d-direct')?.addEventListener('click', openVtp3DReadOnly);
 byId('btn-open-office3d-direct')?.addEventListener('click', openOffice3D);
 
 // =====================================================================
