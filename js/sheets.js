@@ -219,6 +219,12 @@ const PAINT_GROUPS = {
   Khí: new Set(['11011', '23000']),
 };
 
+const VLH_SUBGROUPS = {
+  '11012': 'Dây hàn',
+  '11013': 'Thuốc hàn',
+  '11010': 'Que hàn',
+};
+
 function classifyPaintGroup(raw) {
   const m = String(raw || '').trim().match(/^(\d{5})/);
   const code = m ? m[1] : '';
@@ -226,6 +232,12 @@ function classifyPaintGroup(raw) {
   if (PAINT_GROUPS.VLH.has(code)) return 'VLH';
   if (PAINT_GROUPS.Khí.has(code)) return 'Khí';
   return 'Khác';
+}
+
+function classifyVlhSubgroup(raw) {
+  const m = String(raw || '').trim().match(/^(\d{5})/);
+  const code = m ? m[1] : '';
+  return VLH_SUBGROUPS[code] || '';
 }
 
 export async function loadPaintWarehouse() {
@@ -252,6 +264,7 @@ export async function loadPaintWarehouse() {
       if (/^(material|mã vật tư)/i.test(code)) return null;
       const group = cellFormatted(row, iGroup >= 0 ? iGroup : 4);
       const bGroup = classifyPaintGroup(group);
+      const vlhSubGroup = classifyVlhSubgroup(group);
       let qty = toNum(cellRaw(row, iUu >= 0 ? iUu : 9));
       let unit = cellFormatted(row, iUnit >= 0 ? iUnit : 11) || cellFormatted(row, 10) || cellFormatted(row, 12);
       if (bGroup === 'VLH' && (!unit || /^(kg|kig|kgm|kilogram)/i.test(unit))) {
@@ -261,6 +274,8 @@ export async function loadPaintWarehouse() {
       return {
         group,
         businessGroup: bGroup,
+        vlhSubGroup,
+        displayGroup: vlhSubGroup || bGroup,
         code,
         name,
         batch: cellFormatted(row, iBatch >= 0 ? iBatch : 7),
@@ -289,6 +304,7 @@ export async function loadPaintWarehouse() {
       if (!code && !name) return null;
       const group = cellFormatted(row, tGroup >= 0 ? tGroup : 0);
       const bGroup = classifyPaintGroup(group);
+      const vlhSubGroup = classifyVlhSubgroup(group);
       let qty = toNum(cellRaw(row, tQty >= 0 ? tQty : 10));
       let unit = cellFormatted(row, tUnit >= 0 ? tUnit : 11);
       if (bGroup === 'VLH' && /^(kg|kilogram)$/i.test(unit)) {
@@ -300,6 +316,8 @@ export async function loadPaintWarehouse() {
       return {
         group,
         businessGroup: bGroup,
+        vlhSubGroup,
+        displayGroup: vlhSubGroup || bGroup,
         code,
         name,
         batch: cellFormatted(row, tBatch >= 0 ? tBatch : 3),

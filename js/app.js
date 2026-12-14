@@ -915,12 +915,19 @@ function renderSteelTab() {
 function renderPaintTab() {
   const { stock, trans, subTab } = state.paint;
   const sonRows = stock.filter((r) => r.businessGroup === 'Sơn');
-  const vlhRows = stock.filter((r) => r.businessGroup === 'VLH');
+  const dayHanRows = stock.filter((r) => r.vlhSubGroup === 'Dây hàn');
+  const thuocHanRows = stock.filter((r) => r.vlhSubGroup === 'Thuốc hàn');
+  const queHanRows = stock.filter((r) => r.vlhSubGroup === 'Que hàn');
   const khiRows = stock.filter((r) => r.businessGroup === 'Khí');
 
   byId('pt-kpi-son').textContent = fmt(sonRows.reduce((s, r) => s + r.qty, 0));
   byId('pt-kpi-son-sub').textContent = `${fmtInt(new Set(sonRows.map((r) => r.code)).size)} mã vật tư Sơn`;
-  byId('pt-kpi-vlh').textContent = `${fmt(vlhRows.reduce((s, r) => s + r.qty, 0))} Tấn`;
+  byId('pt-kpi-dayhan').textContent = `${fmt(dayHanRows.reduce((s, r) => s + r.qty, 0))} Tấn`;
+  byId('pt-kpi-dayhan-sub').textContent = `${fmtInt(new Set(dayHanRows.map((r) => r.code)).size)} mã Dây hàn • ${fmtInt(dayHanRows.length)} lô`;
+  byId('pt-kpi-thuochan').textContent = `${fmt(thuocHanRows.reduce((s, r) => s + r.qty, 0))} Tấn`;
+  byId('pt-kpi-thuochan-sub').textContent = `${fmtInt(new Set(thuocHanRows.map((r) => r.code)).size)} mã Thuốc hàn • ${fmtInt(thuocHanRows.length)} lô`;
+  byId('pt-kpi-quehan').textContent = `${fmt(queHanRows.reduce((s, r) => s + r.qty, 0))} Tấn`;
+  byId('pt-kpi-quehan-sub').textContent = `${fmtInt(new Set(queHanRows.map((r) => r.code)).size)} mã Que hàn • ${fmtInt(queHanRows.length)} lô`;
   byId('pt-kpi-khi').textContent = fmt(khiRows.reduce((s, r) => s + r.qty, 0));
   byId('pt-kpi-khi-sub').textContent = `${fmtInt(new Set(khiRows.map((r) => r.code)).size)} mã Khí & Nhiên liệu`;
   byId('pt-kpi-tx').textContent = fmtInt(trans.length);
@@ -928,8 +935,9 @@ function renderPaintTab() {
   // Unit-separated stock summary table
   const unitMap = new Map();
   stock.forEach((r) => {
-    const k = `${r.businessGroup}|${r.group}|${r.unit || '—'}`;
-    if (!unitMap.has(k)) unitMap.set(k, { bg: r.businessGroup, g: r.group, u: r.unit || '—', cnt: 0, sum: 0 });
+    const labelGroup = r.vlhSubGroup ? `VLH · ${r.vlhSubGroup}` : r.businessGroup;
+    const k = `${labelGroup}|${r.group}|${r.unit || '—'}`;
+    if (!unitMap.has(k)) unitMap.set(k, { bg: labelGroup, g: r.group, u: r.unit || '—', cnt: 0, sum: 0 });
     const rec = unitMap.get(k);
     rec.cnt++;
     rec.sum += r.qty;
@@ -939,13 +947,15 @@ function renderPaintTab() {
     .map((r) => `<tr><td><b>${escapeHtml(r.bg)}</b></td><td>${escapeHtml(r.g)}</td><td>${fmtInt(r.cnt)}</td><td><b>${fmt(r.sum)}</b></td><td>${escapeHtml(r.u)}</td></tr>`)
     .join('');
 
-  // Charts
-  const groupCounts = ['Sơn', 'VLH', 'Khí', 'Khác'].map((g) => stock.filter((r) => r.businessGroup === g).length);
+  // Charts (split VLH into Dây hàn / Thuốc hàn / Que hàn)
+  const splitOrder = ['Sơn', 'Dây hàn', 'Thuốc hàn', 'Que hàn', 'Khí', 'Khác'];
+  const splitColors = ['#e11d48', '#0d9488', '#059669', '#d97706', '#2563eb', '#94a3b8'];
+  const groupCounts = splitOrder.map((g) => stock.filter((r) => (r.displayGroup || r.businessGroup) === g).length);
   renderChart('chart-pt-groups', {
     type: 'doughnut',
     data: {
-      labels: ['Sơn', 'VLH', 'Khí', 'Khác'],
-      datasets: [{ data: groupCounts, backgroundColor: ['#e11d48', '#0d9488', '#2563eb', '#94a3b8'] }],
+      labels: splitOrder,
+      datasets: [{ data: groupCounts, backgroundColor: splitColors }],
     },
     options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } },
   });
@@ -962,12 +972,13 @@ function renderPaintTab() {
     options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } },
   });
 
-  // Paint Chart 3: Monthly Stacked by Business Group (Sơn / VLH / Khí)
+  // Paint Chart 3: Monthly Stacked by Group (Sơn / Dây hàn / Thuốc hàn / Que hàn / Khí)
   const ptStack = new Map();
   trans.forEach((r) => {
     if (!r.month) return;
-    if (!ptStack.has(r.month)) ptStack.set(r.month, { Sơn: 0, VLH: 0, Khí: 0 });
-    if (ptStack.get(r.month)[r.businessGroup] !== undefined) ptStack.get(r.month)[r.businessGroup]++;
+    if (!ptStack.has(r.month)) ptStack.set(r.month, { Sơn: 0, 'Dây hàn': 0, 'Thuốc hàn': 0, 'Que hàn': 0, Khí: 0 });
+    const key = r.displayGroup || r.businessGroup;
+    if (ptStack.get(r.month)[key] !== undefined) ptStack.get(r.month)[key]++;
   });
   const pMs = [...ptStack.keys()].sort().slice(-12);
   renderChart('chart-pt-stacked', {
@@ -976,7 +987,9 @@ function renderPaintTab() {
       labels: pMs,
       datasets: [
         { label: 'Sơn', data: pMs.map((m) => ptStack.get(m)['Sơn']), backgroundColor: '#e11d48', borderRadius: 3 },
-        { label: 'VLH', data: pMs.map((m) => ptStack.get(m)['VLH']), backgroundColor: '#0d9488', borderRadius: 3 },
+        { label: 'Dây hàn', data: pMs.map((m) => ptStack.get(m)['Dây hàn']), backgroundColor: '#0d9488', borderRadius: 3 },
+        { label: 'Thuốc hàn', data: pMs.map((m) => ptStack.get(m)['Thuốc hàn']), backgroundColor: '#059669', borderRadius: 3 },
+        { label: 'Que hàn', data: pMs.map((m) => ptStack.get(m)['Que hàn']), backgroundColor: '#d97706', borderRadius: 3 },
         { label: 'Khí', data: pMs.map((m) => ptStack.get(m)['Khí']), backgroundColor: '#2563eb', borderRadius: 3 },
       ],
     },
@@ -1009,23 +1022,28 @@ function renderPaintTab() {
   const dFrom = byId('pt-from').value;
   const dTo = byId('pt-to').value;
 
+  const matchPaintGroup = (r) => {
+    if (!bg) return true;
+    return r.businessGroup === bg || r.vlhSubGroup === bg;
+  };
+
   if (subTab === 'zmm07') {
     byId('pt-table-title').textContent = 'Danh sách Tồn kho Sơn – Khí – Dầu (zmm07)';
     const filtered = stock.filter((r) => {
-      if (bg && r.businessGroup !== bg) return false;
+      if (!matchPaintGroup(r)) return false;
       if (proj && r.project !== proj) return false;
       if (q && !`${r.code} ${r.name} ${r.batch} ${r.group} ${r.project}`.toLowerCase().includes(q)) return false;
       return true;
     });
     const headers = ['Nhóm', 'Phân nhóm', 'Mã VT', 'Diễn giải', 'Lô', 'Tồn UU', 'ĐVT', 'Dự án'];
-    const rows = filtered.map((r) => [r.businessGroup, r.group, r.code, r.name, r.batch, fmt(r.qty), r.unit || '—', r.project]);
+    const rows = filtered.map((r) => [r.vlhSubGroup ? `VLH · ${r.vlhSubGroup}` : r.businessGroup, r.group, r.code, r.name, r.batch, fmt(r.qty), r.unit || '—', r.project]);
     state.paint.lastHeaders = headers;
     state.paint.lastRows = rows;
     renderPaginatedTable({ headId: 'pt-table-head', bodyId: 'pt-table-body', countId: 'pt-table-count', pagerId: 'pt-pager', headers, rows, page: state.paint.page, onPage: (p) => { state.paint.page = p; renderPaintTab(); } });
   } else {
     byId('pt-table-title').textContent = 'Nhật ký Giao dịch Sơn – Khí – Dầu (giao dịch)';
     const filtered = trans.filter((r) => {
-      if (bg && r.businessGroup !== bg) return false;
+      if (!matchPaintGroup(r)) return false;
       if (proj && r.project !== proj) return false;
       if (dFrom && (!r.date || r.date < dFrom)) return false;
       if (dTo && (!r.date || r.date > dTo)) return false;
@@ -1033,7 +1051,7 @@ function renderPaintTab() {
       return true;
     });
     const headers = ['Ngày', 'Nhóm', 'Mã VT', 'Diễn giải', 'Nghiệp vụ', 'Số lượng', 'ĐVT', 'Dự án'];
-    const rows = filtered.map((r) => [r.date || '—', r.businessGroup, r.code, r.name, r.movement, fmt(r.qty), r.unit || '—', r.project]);
+    const rows = filtered.map((r) => [r.date || '—', r.vlhSubGroup ? `VLH · ${r.vlhSubGroup}` : r.businessGroup, r.code, r.name, r.movement, fmt(r.qty), r.unit || '—', r.project]);
     state.paint.lastHeaders = headers;
     state.paint.lastRows = rows;
     renderPaginatedTable({ headId: 'pt-table-head', bodyId: 'pt-table-body', countId: 'pt-table-count', pagerId: 'pt-pager', headers, rows, page: state.paint.page, onPage: (p) => { state.paint.page = p; renderPaintTab(); } });

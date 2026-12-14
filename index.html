@@ -354,16 +354,11 @@
            TAB 3: KHO SƠN - KHÍ - DẦU
            =============================================================== -->
       <section class="tab-panel" id="tab-paint">
-        <div class="kpi-grid kpi-4">
+        <div class="kpi-grid">
           <article class="kpi-card" style="--accent:#e11d48">
             <div class="kpi-head"><span>Nhóm Sơn &amp; Dung môi</span><span class="kpi-tag">TỒN UU</span></div>
             <div class="kpi-val" id="pt-kpi-son">—</div>
             <div class="kpi-sub" id="pt-kpi-son-sub">Mã vật tư</div>
-          </article>
-          <article class="kpi-card" style="--accent:#0d9488">
-            <div class="kpi-head"><span>Vật Liệu Hàn (VLH)</span><span class="kpi-tag">TẤN</span></div>
-            <div class="kpi-val" id="pt-kpi-vlh">—</div>
-            <div class="kpi-sub">Quy đổi KG → Tấn</div>
           </article>
           <article class="kpi-card" style="--accent:#2563eb">
             <div class="kpi-head"><span>Khí CN &amp; Nhiên liệu</span><span class="kpi-tag">TỒN UU</span></div>
@@ -375,11 +370,26 @@
             <div class="kpi-val" id="pt-kpi-tx">—</div>
             <div class="kpi-sub">Từ sheet giao dịch</div>
           </article>
+          <article class="kpi-card" style="--accent:#0d9488">
+            <div class="kpi-head"><span>VLH — Dây hàn (11012)</span><span class="kpi-tag">TẤN</span></div>
+            <div class="kpi-val" id="pt-kpi-dayhan">—</div>
+            <div class="kpi-sub" id="pt-kpi-dayhan-sub">Quy đổi KG → Tấn</div>
+          </article>
+          <article class="kpi-card" style="--accent:#059669">
+            <div class="kpi-head"><span>VLH — Thuốc hàn (11013)</span><span class="kpi-tag">TẤN</span></div>
+            <div class="kpi-val" id="pt-kpi-thuochan">—</div>
+            <div class="kpi-sub" id="pt-kpi-thuochan-sub">Quy đổi KG → Tấn</div>
+          </article>
+          <article class="kpi-card" style="--accent:#d97706">
+            <div class="kpi-head"><span>VLH — Que hàn (11010)</span><span class="kpi-tag">TẤN</span></div>
+            <div class="kpi-val" id="pt-kpi-quehan">—</div>
+            <div class="kpi-sub" id="pt-kpi-quehan-sub">Quy đổi KG → Tấn</div>
+          </article>
         </div>
 
         <div class="charts-grid">
           <div class="card chart-card">
-            <div class="card-head"><h3>Phân bổ số lô tồn theo nhóm (Sơn / VLH / Khí)</h3></div>
+            <div class="card-head"><h3>Phân bổ số lô tồn theo nhóm (Sơn / Dây hàn / Thuốc hàn / Que hàn / Khí)</h3></div>
             <div class="chart-wrap"><canvas id="chart-pt-groups"></canvas></div>
           </div>
           <div class="card chart-card">
@@ -387,7 +397,7 @@
             <div class="chart-wrap"><canvas id="chart-pt-trend"></canvas></div>
           </div>
           <div class="card chart-card">
-            <div class="card-head"><h3>Cơ cấu giao dịch Sơn / VLH / Khí theo tháng</h3></div>
+            <div class="card-head"><h3>Cơ cấu giao dịch Sơn / Dây hàn / Thuốc hàn / Que hàn / Khí theo tháng</h3></div>
             <div class="chart-wrap"><canvas id="chart-pt-stacked"></canvas></div>
           </div>
           <div class="card chart-card">
@@ -417,7 +427,10 @@
           <select id="pt-bgroup" class="select">
             <option value="">Tất cả nhóm (Sơn / VLH / Khí)</option>
             <option value="Sơn">Sơn</option>
-            <option value="VLH">VLH</option>
+            <option value="VLH">VLH (Tất cả)</option>
+            <option value="Dây hàn">↳ VLH: Dây hàn (11012)</option>
+            <option value="Thuốc hàn">↳ VLH: Thuốc hàn (11013)</option>
+            <option value="Que hàn">↳ VLH: Que hàn (11010)</option>
             <option value="Khí">Khí</option>
             <option value="Khác">Khác</option>
           </select>
