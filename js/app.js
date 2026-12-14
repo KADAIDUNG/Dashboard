@@ -893,6 +893,34 @@ function renderSteelTab() {
     options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } },
   });
 
+  // Steel Chart 5: Stock by Project (Top 10 Projects — UU vs Block Tonnage)
+  const stStockProj = new Map();
+  stock.forEach((r) => {
+    const p = r.project || 'Kho Chung';
+    if (!stStockProj.has(p)) stStockProj.set(p, { uu: 0, blk: 0 });
+    stStockProj.get(p).uu += r.uuTon;
+    stStockProj.get(p).blk += r.blockTon;
+  });
+  const topStStockP = [...stStockProj.entries()]
+    .sort((a, b) => (b[1].uu + b[1].blk) - (a[1].uu + a[1].blk))
+    .slice(0, 10);
+  renderChart('chart-st-stock-proj', {
+    type: 'bar',
+    data: {
+      labels: topStStockP.map(([k]) => (k.length > 24 ? k.slice(0, 22) + '…' : k)),
+      datasets: [
+        { label: 'Tồn UU (Tấn)', data: topStStockP.map(([, v]) => Number(v.uu.toFixed(1))), backgroundColor: '#c83721', borderRadius: 4 },
+        { label: 'Tồn Block (Tấn)', data: topStStockP.map(([, v]) => Number(v.blk.toFixed(1))), backgroundColor: '#f59e0b', borderRadius: 4 },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: { x: { stacked: true }, y: { stacked: true } },
+      plugins: { legend: { position: 'bottom' } },
+    },
+  });
+
   // Filters
   const q = byId('st-search').value.trim().toLowerCase();
   const proj = byId('st-project').value;
@@ -1052,6 +1080,37 @@ function renderPaintTab() {
     options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } },
   });
 
+  // Paint Chart 5: Stock by Project (Top 10 Projects — Batches stacked by Sơn / Dây hàn / Thuốc hàn / Que hàn / Khí)
+  const ptStockProj = new Map();
+  stock.forEach((r) => {
+    const p = r.project || 'Kho Chung';
+    if (!ptStockProj.has(p)) ptStockProj.set(p, { Sơn: 0, 'Dây hàn': 0, 'Thuốc hàn': 0, 'Que hàn': 0, Khí: 0, total: 0 });
+    const rec = ptStockProj.get(p);
+    const key = r.displayGroup || r.businessGroup;
+    if (rec[key] !== undefined) rec[key]++;
+    rec.total++;
+  });
+  const topPtStockP = [...ptStockProj.entries()].sort((a, b) => b[1].total - a[1].total).slice(0, 10);
+  renderChart('chart-pt-stock-proj', {
+    type: 'bar',
+    data: {
+      labels: topPtStockP.map(([k]) => (k.length > 24 ? k.slice(0, 22) + '…' : k)),
+      datasets: [
+        { label: 'Sơn', data: topPtStockP.map(([, v]) => v['Sơn']), backgroundColor: '#e11d48', borderRadius: 3 },
+        { label: 'Dây hàn', data: topPtStockP.map(([, v]) => v['Dây hàn']), backgroundColor: '#0d9488', borderRadius: 3 },
+        { label: 'Thuốc hàn', data: topPtStockP.map(([, v]) => v['Thuốc hàn']), backgroundColor: '#059669', borderRadius: 3 },
+        { label: 'Que hàn', data: topPtStockP.map(([, v]) => v['Que hàn']), backgroundColor: '#d97706', borderRadius: 3 },
+        { label: 'Khí', data: topPtStockP.map(([, v]) => v['Khí']), backgroundColor: '#2563eb', borderRadius: 3 },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: { x: { stacked: true }, y: { stacked: true } },
+      plugins: { legend: { position: 'bottom' } },
+    },
+  });
+
   const q = byId('pt-search').value.trim().toLowerCase();
   const bg = byId('pt-bgroup').value;
   const proj = byId('pt-project').value;
@@ -1176,6 +1235,34 @@ function renderVtpTab() {
       datasets: [{ label: 'Số lượt MB51', data: topVtpSku.map(([, v]) => v), backgroundColor: '#0d9488', borderRadius: 4 }],
     },
     options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } },
+  });
+
+  // VTP Chart 5: Stock by Project (Top 10 Projects — UU vs Block Qty)
+  const vtpStockProj = new Map();
+  stock.forEach((r) => {
+    const p = r.project || 'Kho Chung';
+    if (!vtpStockProj.has(p)) vtpStockProj.set(p, { uu: 0, blk: 0 });
+    vtpStockProj.get(p).uu += r.uu;
+    vtpStockProj.get(p).blk += r.block;
+  });
+  const topVtpStockP = [...vtpStockProj.entries()]
+    .sort((a, b) => (b[1].uu + b[1].blk) - (a[1].uu + a[1].blk))
+    .slice(0, 10);
+  renderChart('chart-vtp-stock-proj', {
+    type: 'bar',
+    data: {
+      labels: topVtpStockP.map(([k]) => (k.length > 24 ? k.slice(0, 22) + '…' : k)),
+      datasets: [
+        { label: 'Tồn UU', data: topVtpStockP.map(([, v]) => Math.round(v.uu)), backgroundColor: '#d97706', borderRadius: 4 },
+        { label: 'Tồn Block', data: topVtpStockP.map(([, v]) => Math.round(v.blk)), backgroundColor: '#dc2626', borderRadius: 4 },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: { x: { stacked: true }, y: { stacked: true } },
+      plugins: { legend: { position: 'bottom' } },
+    },
   });
 
   const q = byId('vtp-search').value.trim().toLowerCase();

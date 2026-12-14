@@ -735,6 +735,10 @@ body::after {
   box-shadow: 0 20px 38px -10px rgba(79, 70, 229, 0.16);
 }
 
+.chart-card-wide {
+  grid-column: 1 / -1;
+}
+
 .card-head {
   display: flex;
   align-items: center;
