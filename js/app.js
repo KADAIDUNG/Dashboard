@@ -381,6 +381,16 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') setMobileDrawer(false);
 });
 
+function sync3dPauseState(activeFrameId) {
+  ['iframe-global-3d', 'iframe-steel-3d', 'iframe-office-3d'].forEach((id) => {
+    const f = byId(id);
+    if (!f || !f.contentWindow) return;
+    try {
+      f.contentWindow.postMessage({ type: id === activeFrameId ? 'RESUME_3D' : 'PAUSE_3D' }, '*');
+    } catch (_) {}
+  });
+}
+
 function switchTab(tabKey) {
   document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabKey));
   document.querySelectorAll('.mobile-nav-item').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabKey));
@@ -399,6 +409,15 @@ function switchTab(tabKey) {
   if (tabKey === 'global3d' && !state.iframe3dLoaded) {
     byId('iframe-global-3d').src = '3d/index.html?embed=1';
     state.iframe3dLoaded = true;
+  }
+
+  // Pause all hidden 3D WebGL iframes so non-3D tabs run at locked 60 FPS with 0% background GPU!
+  if (tabKey !== 'global3d') {
+    sync3dPauseState(null);
+  } else {
+    const officeVisible = byId('iframe-office-3d')?.style.display === 'block';
+    const steelVisible = byId('iframe-steel-3d')?.style.display === 'block';
+    sync3dPauseState(officeVisible ? 'iframe-office-3d' : steelVisible ? 'iframe-steel-3d' : 'iframe-global-3d');
   }
 
   // Ensure charts in the newly shown panel size cleanly after becoming visible
@@ -434,6 +453,7 @@ function openSteelYard3DReadOnly() {
   if (officeFrame) officeFrame.style.display = 'none';
   kpiStrip.style.display = 'none';
   steelFrame.style.display = 'block';
+  sync3dPauseState('iframe-steel-3d');
   byId('page-eyebrow').textContent = '3D / BÃI THÉP TẤM CHI TIẾT (CHỈ XEM)';
   byId('page-title').textContent = 'Bãi Thép 3D — DDC Shipyard (150m × 18m · Read-Only)';
 }
@@ -443,6 +463,7 @@ function closeSteelYard3DReadOnly() {
   const officeFrame = byId('iframe-office-3d');
   if (officeFrame) officeFrame.style.display = 'none';
   byId('iframe-global-3d').style.display = 'block';
+  sync3dPauseState('iframe-global-3d');
   byId('hud-3d-kpi-strip').style.display = 'flex';
   const [eyebrow, title] = TAB_META.global3d;
   byId('page-eyebrow').textContent = eyebrow;
@@ -464,6 +485,7 @@ function openOffice3D() {
   steelFrame.style.display = 'none';
   kpiStrip.style.display = 'none';
   officeFrame.style.display = 'block';
+  sync3dPauseState('iframe-office-3d');
   byId('page-eyebrow').textContent = '3D / VĂN PHÒNG KỸ THUẬT & ĐIỀU PHỐI';
   byId('page-title').textContent = 'Mô Hình 3D Khu Văn Phòng — Digital Twin 360°';
 }

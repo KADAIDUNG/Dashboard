@@ -34,32 +34,24 @@ body::after {
   position: fixed;
   z-index: 0;
   border-radius: 50%;
-  filter: blur(110px);
-  opacity: 0.22;
+  opacity: 0.24;
   pointer-events: none;
-  animation: auroraFloat 18s ease-in-out infinite alternate;
 }
 
 body::before {
-  width: 560px;
-  height: 560px;
-  top: -180px;
-  left: 16%;
-  background: radial-gradient(circle, #e2a898 0%, #e5c3b3 45%, transparent 75%);
+  width: 680px;
+  height: 680px;
+  top: -220px;
+  left: 14%;
+  background: radial-gradient(circle, rgba(226, 168, 152, 0.72) 0%, rgba(229, 195, 179, 0.34) 42%, transparent 72%);
 }
 
 body::after {
-  width: 620px;
-  height: 620px;
-  bottom: -200px;
-  right: 8%;
-  background: radial-gradient(circle, #a8c5e6 0%, #c3cde6 50%, transparent 75%);
-  animation-delay: -6s;
-}
-
-@keyframes auroraFloat {
-  0% { transform: translate(0, 0) scale(1); }
-  100% { transform: translate(45px, 28px) scale(1.1); }
+  width: 740px;
+  height: 740px;
+  bottom: -240px;
+  right: 6%;
+  background: radial-gradient(circle, rgba(168, 197, 230, 0.72) 0%, rgba(195, 205, 230, 0.34) 44%, transparent 72%);
 }
 
 /* =========================================================
@@ -421,8 +413,7 @@ body::after {
 }
 
 .spot-item {
-  background: var(--glass-strong);
-  backdrop-filter: blur(16px);
+  background: rgba(255, 255, 255, 0.94);
   border: 1px solid var(--glass-border);
   border-radius: 15px;
   padding: 11px 15px;
@@ -434,6 +425,7 @@ body::after {
   color: #1e293b;
   box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.08);
   transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  contain: layout style;
 }
 
 .spot-item:hover { transform: translateY(-2px); }
@@ -465,9 +457,7 @@ body::after {
 .kpi-card {
   position: relative;
   overflow: hidden;
-  background: var(--glass-bg);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: rgba(255, 255, 255, 0.94);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
   padding: 18px 20px;
@@ -476,6 +466,7 @@ body::after {
     0 4px 10px -2px rgba(15, 23, 42, 0.04),
     inset 0 1px 0 rgba(255, 255, 255, 0.95);
   transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.24s ease;
+  contain: layout style;
 }
 
 .kpi-card::after {
@@ -727,9 +718,7 @@ body::after {
    FROSTED BENTO CARDS & CHARTS
    ========================================================= */
 .card {
-  background: var(--glass-bg);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: rgba(255, 255, 255, 0.94);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
   padding: 18px 20px;
@@ -738,6 +727,7 @@ body::after {
     0 4px 10px -2px rgba(15, 23, 42, 0.04),
     inset 0 1px 0 rgba(255, 255, 255, 0.95);
   transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease;
+  contain: layout style;
 }
 
 .chart-card:hover {

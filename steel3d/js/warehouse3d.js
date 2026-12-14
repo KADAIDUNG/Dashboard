@@ -3992,6 +3992,16 @@ window.Warehouse3D = (function () {
     function startLoop() { if (isRunning) return; isRunning = true; animate(); }
     function pause() { isRunning = false; if (animFrameId) { cancelAnimationFrame(animFrameId); animFrameId = null; } }
 
+    window.addEventListener('message', (e) => {
+        if (!e.data || typeof e.data !== 'object') return;
+        if (e.data.type === 'PAUSE_3D') pause();
+        else if (e.data.type === 'RESUME_3D' && isInitialized) startLoop();
+    });
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) pause();
+        else if (isInitialized) startLoop();
+    });
+
     return {
         open() { init(); setTimeout(() => resize(), 60); },
         refresh() { if (isInitialized) rebuildBays(); },

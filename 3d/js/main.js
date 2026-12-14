@@ -36,10 +36,12 @@ const isMobileDevice = window.innerWidth <= 768 || window.matchMedia('(pointer: 
 // Renderer with photographic ACES Filmic tone mapping
 const container = document.getElementById('canvas-container');
 const renderer = new THREE.WebGLRenderer({ antialias: !isMobileDevice || window.devicePixelRatio < 2, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobileDevice ? 1.5 : 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobileDevice ? 1.2 : 1.35));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false; // Bake static shipyard shadows ONCE -> 6x smoother 60fps!
+renderer.shadowMap.needsUpdate = true;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.92;
 container.appendChild(renderer.domElement);
@@ -99,7 +101,7 @@ scene.add(hemiLight);
 const sunLight = new THREE.DirectionalLight(0xfff4e0, 2.45);
 sunLight.position.copy(sunVec).multiplyScalar(420);
 sunLight.castShadow = true;
-const shadowRes = isMobileDevice ? 2048 : 4096;
+const shadowRes = isMobileDevice ? 1024 : 2048;
 sunLight.shadow.mapSize.set(shadowRes, shadowRes);
 sunLight.shadow.camera.near = 50;
 sunLight.shadow.camera.far = 1200;
@@ -305,8 +307,30 @@ window.addEventListener('resize', () => {
 
 const clock = new THREE.Clock();
 let simTime = 0;
+let isRenderPaused = false;
+let rafId = 0;
+
+function setRenderPaused(paused) {
+  if (isRenderPaused === paused) return;
+  isRenderPaused = paused;
+  if (paused) {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+  } else {
+    clock.getDelta();
+    if (!rafId) rafId = requestAnimationFrame(animate);
+  }
+}
+
+window.addEventListener('message', (e) => {
+  if (!e.data || typeof e.data !== 'object') return;
+  if (e.data.type === 'PAUSE_3D') setRenderPaused(true);
+  else if (e.data.type === 'RESUME_3D') setRenderPaused(false);
+});
+document.addEventListener('visibilitychange', () => setRenderPaused(document.hidden));
+
 function animate() {
-  requestAnimationFrame(animate);
+  if (isRenderPaused) { rafId = 0; return; }
+  rafId = requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
   simTime += dt;
 

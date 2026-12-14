@@ -3179,9 +3179,30 @@ document.getElementById('btn-toggle-bloom').addEventListener('click', (e) => {
 // 14. ANIMATION LOOP & RESIZE
 // =========================================================================
 const clock = new THREE.Clock();
+let isRenderPaused = false;
+let rafId = 0;
+
+function setRenderPaused(paused) {
+  if (isRenderPaused === paused) return;
+  isRenderPaused = paused;
+  if (paused) {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+  } else {
+    clock.getDelta(); // reset dt spike on resume
+    if (!rafId) rafId = requestAnimationFrame(animate);
+  }
+}
+
+window.addEventListener('message', (e) => {
+  if (!e.data || typeof e.data !== 'object') return;
+  if (e.data.type === 'PAUSE_3D') setRenderPaused(true);
+  else if (e.data.type === 'RESUME_3D') setRenderPaused(false);
+});
+document.addEventListener('visibilitychange', () => setRenderPaused(document.hidden));
 
 function animate() {
-  requestAnimationFrame(animate);
+  if (isRenderPaused) { rafId = 0; return; }
+  rafId = requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
   const elapsed = clock.getElapsedTime();
 
