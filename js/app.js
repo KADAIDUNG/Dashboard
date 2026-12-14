@@ -1269,6 +1269,7 @@ function renderVtpTab() {
   });
 
   const q = byId('vtp-search').value.trim().toLowerCase();
+  const proj = byId('vtp-project')?.value || '';
   const grp = byId('vtp-group').value;
   const sloc = byId('vtp-sloc').value;
   const dir = byId('vtp-dir').value;
@@ -1278,6 +1279,7 @@ function renderVtpTab() {
   if (subTab === 'zmm07') {
     byId('vtp-table-title').textContent = 'Danh sách Tồn kho VTP (zmm07)';
     const filtered = stock.filter((r) => {
+      if (proj && r.project !== proj) return false;
       if (grp && r.group !== grp) return false;
       if (sloc && r.sloc !== sloc) return false;
       if (q && !`${r.code} ${r.name} ${r.group} ${r.project} ${r.vendor}`.toLowerCase().includes(q)) return false;
@@ -1291,6 +1293,7 @@ function renderVtpTab() {
   } else {
     byId('vtp-table-title').textContent = 'Nhật ký chứng từ VTP (MB51)';
     const filtered = trans.filter((r) => {
+      if (proj && r.project !== proj) return false;
       if (grp && r.group !== grp) return false;
       if (sloc && r.sloc !== sloc) return false;
       if (dir && r.direction !== dir) return false;
@@ -1464,6 +1467,28 @@ function renderPeriodComparison() {
 // =====================================================================
 byId('ov-proj-search').addEventListener('input', renderProjectMatrix);
 
+function syncProjectFilterOptions(wh) {
+  if (wh === 'steel') {
+    const isStock = state.steel.subTab === 'zmm07';
+    const projs = isStock
+      ? state.steel.stock.filter((r) => (r.uuTon + r.blockTon) > 0).map((r) => r.project)
+      : state.steel.trans.map((r) => r.project);
+    populateSelect('st-project', projs, isStock ? 'Tất cả dự án có tồn' : 'Tất cả dự án (Nhật ký)');
+  } else if (wh === 'paint') {
+    const isStock = state.paint.subTab === 'zmm07';
+    const projs = isStock
+      ? state.paint.stock.filter((r) => r.qty > 0).map((r) => r.project)
+      : state.paint.trans.map((r) => r.project);
+    populateSelect('pt-project', projs, isStock ? 'Tất cả dự án có tồn' : 'Tất cả dự án (Nhật ký)');
+  } else if (wh === 'vtp') {
+    const isStock = state.vtp.subTab === 'zmm07';
+    const projs = isStock
+      ? state.vtp.stock.filter((r) => (r.uu + r.block) > 0).map((r) => r.project)
+      : state.vtp.trans.map((r) => r.project);
+    populateSelect('vtp-project', projs, isStock ? 'Tất cả dự án có tồn' : 'Tất cả dự án (Nhật ký)');
+  }
+}
+
 ['st-search', 'st-project', 'st-category', 'st-type', 'st-from', 'st-to'].forEach((id) => {
   byId(id).addEventListener('input', () => { state.steel.page = 0; renderSteelTab(); });
 });
@@ -1473,6 +1498,7 @@ document.querySelectorAll('[data-steel-sub]').forEach((b) => {
     b.classList.add('active');
     state.steel.subTab = b.dataset.steelSub;
     state.steel.page = 0;
+    syncProjectFilterOptions('steel');
     renderSteelTab();
   });
 });
@@ -1489,6 +1515,7 @@ document.querySelectorAll('[data-paint-sub]').forEach((b) => {
     b.classList.add('active');
     state.paint.subTab = b.dataset.paintSub;
     state.paint.page = 0;
+    syncProjectFilterOptions('paint');
     renderPaintTab();
   });
 });
@@ -1496,8 +1523,8 @@ byId('btn-export-paint').addEventListener('click', () => {
   exportCsv(`kho-son-${state.paint.subTab}.csv`, state.paint.lastHeaders, state.paint.lastRows);
 });
 
-['vtp-search', 'vtp-group', 'vtp-sloc', 'vtp-dir', 'vtp-from', 'vtp-to'].forEach((id) => {
-  byId(id).addEventListener('input', () => { state.vtp.page = 0; renderVtpTab(); });
+['vtp-search', 'vtp-project', 'vtp-group', 'vtp-sloc', 'vtp-dir', 'vtp-from', 'vtp-to'].forEach((id) => {
+  byId(id)?.addEventListener('input', () => { state.vtp.page = 0; renderVtpTab(); });
 });
 document.querySelectorAll('[data-vtp-sub]').forEach((b) => {
   b.addEventListener('click', () => {
@@ -1505,6 +1532,7 @@ document.querySelectorAll('[data-vtp-sub]').forEach((b) => {
     b.classList.add('active');
     state.vtp.subTab = b.dataset.vtpSub;
     state.vtp.page = 0;
+    syncProjectFilterOptions('vtp');
     renderVtpTab();
   });
 });
@@ -1536,7 +1564,7 @@ async function loadAllData() {
         state.steel.stock = res.stock;
         state.steel.trans = res.trans;
         state.steel.loaded = true;
-        populateSelect('st-project', [...res.stock.map((r) => r.project), ...res.trans.map((r) => r.project)], 'Tất cả dự án');
+        syncProjectFilterOptions('steel');
         populateSelect('st-category', [...res.stock.map((r) => r.category), ...res.trans.map((r) => r.category)], 'Tất cả phân loại');
         setStatus('steel', `✓ ${fmtInt(res.stock.length)} tồn`, 'ok');
         renderSteelTab();
@@ -1552,7 +1580,7 @@ async function loadAllData() {
         state.paint.stock = res.stock;
         state.paint.trans = res.trans;
         state.paint.loaded = true;
-        populateSelect('pt-project', [...res.stock.map((r) => r.project), ...res.trans.map((r) => r.project)], 'Tất cả dự án');
+        syncProjectFilterOptions('paint');
         setStatus('paint', `✓ ${fmtInt(res.stock.length)} tồn`, 'ok');
         renderPaintTab();
         renderOverview();
@@ -1567,6 +1595,7 @@ async function loadAllData() {
         state.vtp.stock = res.stock;
         state.vtp.trans = res.trans;
         state.vtp.loaded = true;
+        syncProjectFilterOptions('vtp');
         populateSelect('vtp-group', res.stock.map((r) => r.group), 'Tất cả phân nhóm');
         populateSelect('vtp-sloc', res.stock.map((r) => r.sloc), 'Tất cả kho Sloc');
         setStatus('vtp', `✓ ${fmtInt(res.stock.length)} tồn`, 'ok');
