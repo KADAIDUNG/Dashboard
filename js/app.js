@@ -1080,15 +1080,18 @@ function renderPaintTab() {
     options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } },
   });
 
-  // Paint Chart 5: Stock by Project (Top 10 Projects — Batches stacked by Sơn / Dây hàn / Thuốc hàn / Que hàn / Khí)
+  // Paint Chart 5: Stock by Project (Top 10 Projects — Weight/Volume in Kg / Lít, stacked by group)
   const ptStockProj = new Map();
   stock.forEach((r) => {
+    // Exclude non-weight piece counts (Cây) from mass chart
+    if (/cây|cay/i.test(r.unit || '')) return;
     const p = r.project || 'Kho Chung';
     if (!ptStockProj.has(p)) ptStockProj.set(p, { Sơn: 0, 'Dây hàn': 0, 'Thuốc hàn': 0, 'Que hàn': 0, Khí: 0, total: 0 });
     const rec = ptStockProj.get(p);
     const key = r.displayGroup || r.businessGroup;
-    if (rec[key] !== undefined) rec[key]++;
-    rec.total++;
+    const valKg = r.unit === 'Tấn' ? r.qty * 1000 : r.qty;
+    if (rec[key] !== undefined) rec[key] += valKg;
+    rec.total += valKg;
   });
   const topPtStockP = [...ptStockProj.entries()].sort((a, b) => b[1].total - a[1].total).slice(0, 10);
   renderChart('chart-pt-stock-proj', {
@@ -1096,11 +1099,11 @@ function renderPaintTab() {
     data: {
       labels: topPtStockP.map(([k]) => (k.length > 24 ? k.slice(0, 22) + '…' : k)),
       datasets: [
-        { label: 'Sơn', data: topPtStockP.map(([, v]) => v['Sơn']), backgroundColor: '#e11d48', borderRadius: 3 },
-        { label: 'Dây hàn', data: topPtStockP.map(([, v]) => v['Dây hàn']), backgroundColor: '#0d9488', borderRadius: 3 },
-        { label: 'Thuốc hàn', data: topPtStockP.map(([, v]) => v['Thuốc hàn']), backgroundColor: '#059669', borderRadius: 3 },
-        { label: 'Que hàn', data: topPtStockP.map(([, v]) => v['Que hàn']), backgroundColor: '#d97706', borderRadius: 3 },
-        { label: 'Khí', data: topPtStockP.map(([, v]) => v['Khí']), backgroundColor: '#2563eb', borderRadius: 3 },
+        { label: 'Sơn (Lít/Kg)', data: topPtStockP.map(([, v]) => Number(v['Sơn'].toFixed(1))), backgroundColor: '#e11d48', borderRadius: 3 },
+        { label: 'Dây hàn (Kg)', data: topPtStockP.map(([, v]) => Number(v['Dây hàn'].toFixed(1))), backgroundColor: '#0d9488', borderRadius: 3 },
+        { label: 'Thuốc hàn (Kg)', data: topPtStockP.map(([, v]) => Number(v['Thuốc hàn'].toFixed(1))), backgroundColor: '#059669', borderRadius: 3 },
+        { label: 'Que hàn (Kg)', data: topPtStockP.map(([, v]) => Number(v['Que hàn'].toFixed(1))), backgroundColor: '#d97706', borderRadius: 3 },
+        { label: 'Khí (Kg/Bình)', data: topPtStockP.map(([, v]) => Number(v['Khí'].toFixed(1))), backgroundColor: '#2563eb', borderRadius: 3 },
       ],
     },
     options: {
