@@ -804,42 +804,45 @@
 
       const style = document.createElement('style');
       style.textContent = `
-        body.is-readonly-3d { overflow: hidden !important; background: #0b1322 !important; }
-        body.is-readonly-3d .sidebar,
-        body.is-readonly-3d .topbar,
+        body.is-readonly-3d { overflow: hidden !important; background: #1e2a33 !important; margin: 0 !important; }
+        body.is-readonly-3d .vtp-header,
+        body.is-readonly-3d .vtp-page-banner,
         body.is-readonly-3d .page-view:not(#page-warehouse3d),
         body.is-readonly-3d #btn3dAssign,
         body.is-readonly-3d #shelfModal,
         body.is-readonly-3d #shelfModalBackdrop,
         body.is-readonly-3d [data-assign-code],
         body.is-readonly-3d .inspector-assign-btn { display: none !important; }
-        body.is-readonly-3d .app-shell,
-        body.is-readonly-3d .main-content,
+        body.is-readonly-3d .vtp-shell,
+        body.is-readonly-3d .vtp-main,
         body.is-readonly-3d #page-warehouse3d,
-        body.is-readonly-3d #warehouse3dStage {
+        body.is-readonly-3d #warehouse3dStage,
+        body.is-readonly-3d #warehouse3dCanvasWrap {
           display: block !important;
           position: fixed !important;
           inset: 0 !important;
           width: 100vw !important;
           height: 100vh !important;
+          min-height: 100vh !important;
           margin: 0 !important;
           padding: 0 !important;
+          border: none !important;
           border-radius: 0 !important;
           max-width: none !important;
         }
         #btnBackGlobalFromVtp {
           position: fixed;
-          top: 14px;
-          right: 16px;
+          bottom: 16px;
+          left: 16px;
           z-index: 9999;
-          padding: 8px 14px;
+          padding: 9px 15px;
           border-radius: 10px;
-          border: 1px solid rgba(251, 191, 36, 0.55);
-          background: rgba(15, 23, 42, 0.9);
+          border: 1px solid rgba(251, 191, 36, 0.65);
+          background: rgba(15, 23, 42, 0.92);
           color: #fde68a;
-          font: 700 12.5px "Segoe UI", sans-serif;
+          font: 700 12.5px "Be Vietnam Pro", "Segoe UI", sans-serif;
           cursor: pointer;
-          box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+          box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4);
         }
         #btnBackGlobalFromVtp:hover { background: #1e293b; color: #fff; }
       `;
