@@ -212,8 +212,8 @@ let downPt = { x: 0, y: 0 };
 
 function getVtpTargets() {
   return {
-    hitbox: architectureGroup?.userData?.vtpHitbox || null,
-    highlight: architectureGroup?.userData?.vtpHighlight || null,
+    hitbox: buildingsGroup?.userData?.vtpHitbox || null,
+    highlight: buildingsGroup?.userData?.vtpHighlight || null,
   };
 }
 
