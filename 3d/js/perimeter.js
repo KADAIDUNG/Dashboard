@@ -310,7 +310,7 @@ function buildMainRoadAndGreenBelt(group, pt, mats) {
   for (let i = 1; i <= g4LampCount; i++) {
     const lz = g4InnerZStart - i * 42;
     if (lz < g4InnerZEnd + 10) break;
-    const lamp = createBoulevardLamp(g4Box.centerX + g4InnerW / 2 + 1.2, lz, 0, mats);
+    const lamp = createBoulevardLamp(g4Box.centerX + g4InnerW / 2 + 1.2, lz, 1, mats);
     lamp.rotation.y = -Math.PI / 2;
     group.add(lamp);
   }
