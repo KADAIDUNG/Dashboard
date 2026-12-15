@@ -279,6 +279,42 @@ function buildMainRoadAndGreenBelt(group, pt, mats) {
   addStraightGateConnector('CB110', 'CG110');
   addStraightGateConnector('DJ107', 'DR107');
 
+  // Kéo dài trục đường nhựa Cổng 4 (DJ107..DR107) đi thẳng sâu vào trong sân phía Đông tới tận Bãi Thành Phẩm (Hàng 48)
+  const g4Box = rangeToWorldBox('DJ107', 'DR107');
+  const g4InnerW = g4Box.width - 2.0; // 43m khớp khít mặt đường Cổng 4
+  const g4InnerZStart = g4Box.centerZ - 4;
+  const g4InnerZEnd = pt('DJ48').z;
+  const g4InnerLen = Math.max(20, g4InnerZStart - g4InnerZEnd);
+  const g4InnerCenterZ = (g4InnerZStart + g4InnerZEnd) / 2;
+
+  const g4InnerMat = new THREE.MeshStandardMaterial({
+    map: createIndustrialRoadTexture(1, Math.max(8, Math.round(g4InnerLen / 22))),
+    roughness: 0.86,
+  });
+  const g4InnerRoad = new THREE.Mesh(new THREE.PlaneGeometry(g4InnerW, g4InnerLen), g4InnerMat);
+  g4InnerRoad.rotation.x = -Math.PI / 2;
+  g4InnerRoad.position.set(g4Box.centerX, 0.068, g4InnerCenterZ);
+  g4InnerRoad.receiveShadow = true;
+  group.add(g4InnerRoad);
+
+  // Bó vỉa bê tông 2 bên mép đường nội bộ Cổng 4
+  [-g4InnerW / 2 - 0.55, g4InnerW / 2 + 0.55].forEach((xOff) => {
+    const curb = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.24, g4InnerLen - 4), mats.concreteCap);
+    curb.position.set(g4Box.centerX + xOff, 0.12, g4InnerCenterZ);
+    curb.receiveShadow = true;
+    group.add(curb);
+  });
+
+  // Dãy cột đèn chiếu sáng nội bộ dọc mép Đông trục đường Cổng 4
+  const g4LampCount = Math.floor(g4InnerLen / 45);
+  for (let i = 1; i <= g4LampCount; i++) {
+    const lz = g4InnerZStart - i * 42;
+    if (lz < g4InnerZEnd + 10) break;
+    const lamp = createBoulevardLamp(g4Box.centerX + g4InnerW / 2 + 1.2, lz, 0, mats);
+    lamp.rotation.y = -Math.PI / 2;
+    group.add(lamp);
+  }
+
   // Cổng 3 (diagonal CV110 -> DB107): ONE seamless custom asphalt polygon from inner yard -> diagonal gate -> Main Boulevard!
   const g3a = pt('CV110');
   const g3b = pt('DB107');
